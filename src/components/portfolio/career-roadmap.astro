@@ -409,8 +409,8 @@ const pad = (value: number) => String(value).padStart(2, "0");
     aspect-ratio: 1;
     border-radius: 9999px;
     content: "";
-    filter: blur(40px);
     pointer-events: none;
+    will-change: transform;
     animation: roadmap-drift 26s ease-in-out infinite alternate;
   }
 
@@ -701,6 +701,8 @@ const pad = (value: number) => String(value).padStart(2, "0");
     opacity: 0;
     pointer-events: none;
     transition: opacity 700ms ease;
+    /* Its own layer, so the turning beam repaints only itself, not the card. */
+    will-change: transform;
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -742,11 +744,14 @@ const pad = (value: number) => String(value).padStart(2, "0");
     transition: opacity 500ms ease;
   }
 
-  /* Fine grain, so the card reads as a surface rather than flat colour. */
+  /* Fine grain, so the card reads as a surface rather than flat colour. The
+     noise is a small image rather than an SVG turbulence filter, which phones
+     would have to render again on every repaint. */
   .roadmap-card-grain {
     position: absolute;
     inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: url("../../assets/textures/grain.png");
+    background-size: 128px 128px;
     opacity: 0.06;
     pointer-events: none;
   }
@@ -1465,6 +1470,21 @@ const pad = (value: number) => String(value).padStart(2, "0");
 
     :global(html.dark) .roadmap-academic {
       border-left-color: rgb(255 255 255 / 26%);
+    }
+  }
+
+  /* Touch screens skip the blur on moving layers: blurring whole cards on
+     every scroll frame is what makes phones stutter. */
+  @media (hover: none), (pointer: coarse) {
+    .roadmap-chapter {
+      filter: none;
+      will-change: transform, opacity;
+    }
+
+    [data-roadmap-reveal],
+    .roadmap-word,
+    .roadmap-chapter.is-current .roadmap-word {
+      filter: none;
     }
   }
 

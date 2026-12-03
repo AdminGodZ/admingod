@@ -332,10 +332,14 @@ const orbitItems = items.map((item, index) => {
         item.element.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${scale.toFixed(3)})`;
         item.element.style.opacity = opacity.toFixed(3);
         // The logo sits at z-index 50, so items behind it pass underneath.
-        item.element.style.zIndex =
+        // Only touch z-index when it changes; restacking forces a repaint.
+        const zIndex =
           item.element === hovered
             ? "100"
             : String(Math.round(50 + depth * 40));
+        if (item.element.style.zIndex !== zIndex) {
+          item.element.style.zIndex = zIndex;
+        }
       }
     };
 

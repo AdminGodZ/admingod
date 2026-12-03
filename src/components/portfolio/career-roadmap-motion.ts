@@ -62,12 +62,31 @@ if (section && stage && frame) {
   const cards = chapters.map((chapter) =>
     chapter.querySelector<HTMLElement>(".roadmap-card"),
   );
+  // Blurring whole cards on every scroll frame is too much for phones, so
+  // only screens with a mouse get the blur.
+  const blurChapters = finePointer && !reduceMotion;
 
   let current = -1;
   let target = 0;
   let frameId = 0;
   let lastTime = 0;
   let activeIndex = -1;
+  let forkShown = false;
+  // Without IntersectionObserver, treat the section as always on screen.
+  let sectionOnScreen = !("IntersectionObserver" in window);
+  let sparksRunning = true;
+
+  // The sparks are SMIL animations, which keep ticking even when nobody can
+  // see them. Run them only while the fork is drawn and on screen.
+  const updateSparks = () => {
+    if (!fork) return;
+    const run =
+      forkShown && sectionOnScreen && !reduceMotion && fork.clientWidth > 0;
+    if (run === sparksRunning) return;
+    sparksRunning = run;
+    if (run) fork.unpauseAnimations();
+    else fork.pauseAnimations();
+  };
 
   const scrollProgress = () => {
     const rect = section.getBoundingClientRect();
@@ -130,10 +149,12 @@ if (section && stage && frame) {
         "--chapter-scale",
         (1 - distance * 0.05).toFixed(4),
       );
-      chapter.style.setProperty(
-        "--chapter-blur",
-        reduceMotion ? "0px" : `${(distance * 10).toFixed(2)}px`,
-      );
+      if (blurChapters) {
+        chapter.style.setProperty(
+          "--chapter-blur",
+          `${(distance * 10).toFixed(2)}px`,
+        );
+      }
       chapter.style.visibility = opacity > 0.001 ? "visible" : "hidden";
     });
 
@@ -158,7 +179,12 @@ if (section && stage && frame) {
       element.style.setProperty("--draw-offset", (1 - drawn).toFixed(4));
     });
     // Once the lines are drawn, sparks start running down them.
-    fork?.classList.toggle("is-flowing", forkProgress > 0.4);
+    const nextForkShown = forkProgress > 0.4;
+    if (nextForkShown !== forkShown) {
+      forkShown = nextForkShown;
+      fork?.classList.toggle("is-flowing", forkShown);
+      updateSparks();
+    }
 
     fill?.style.setProperty(
       "--roadmap-fill",
@@ -270,6 +296,7 @@ if (section && stage && frame) {
     frame.style.setProperty("--roadmap-fit", "1");
     drawFork();
     fit();
+    updateSparks();
     target = scrollProgress();
     current = current < 0 ? target : current;
     render(current);
@@ -299,7 +326,16 @@ if (section && stage && frame) {
     resizeFrame = window.requestAnimationFrame(layout);
   };
 
+  updateSparks();
   layout();
+  const visibilityObserver =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(([entry]) => {
+          sectionOnScreen = entry?.isIntersecting ?? false;
+          updateSparks();
+        })
+      : null;
+  visibilityObserver?.observe(section);
   if (finePointer && !reduceMotion) {
     stage.addEventListener("pointermove", onPointerMove, { passive: true });
     stage.addEventListener("pointerleave", onPointerLeave);
@@ -319,6 +355,7 @@ if (section && stage && frame) {
     stage.removeEventListener("pointermove", onPointerMove);
     stage.removeEventListener("pointerleave", onPointerLeave);
     resizeObserver?.disconnect();
+    visibilityObserver?.disconnect();
     stops.forEach((stop) => {
       stop.removeEventListener("click", onStopClick);
     });
