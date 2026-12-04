@@ -81,7 +81,7 @@ export function HeroTextReveal({
             key={key}
             aria-hidden="true"
             className="hero-reveal-segment inline-block"
-            style={revealStyle(180 + index * 45, 12)}
+            style={revealStyle(60 + index * 35, 12)}
           >
             {character}
           </span>
@@ -95,7 +95,7 @@ export function HeroTextReveal({
             key={key}
             aria-hidden="true"
             className="hero-reveal-segment inline-block whitespace-pre"
-            style={revealStyle(500 + index * 55, 9)}
+            style={revealStyle(300 + index * 40, 9)}
           >
             {word}
             {index < descriptionWords.length - 1 ? " " : null}
@@ -104,7 +104,7 @@ export function HeroTextReveal({
       </p>
 
       <div
-        style={revealStyle(1400)}
+        style={revealStyle(720)}
         className={cn("hero-reveal-actions", actionsClassName)}
       >
         {children}

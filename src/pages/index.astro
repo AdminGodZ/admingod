@@ -117,6 +117,18 @@ const stack = [
 ---
 
 <Layout>
+    {/* Chromium starts rendering the contact page as soon as a link to it is
+        hovered or pressed, so opening it is instant. Other browsers ignore
+        this. */}
+    <script
+      type="speculationrules"
+      is:inline
+      set:html={JSON.stringify({
+        prerender: [
+          { where: { href_matches: "/contact" }, eagerness: "moderate" },
+        ],
+      })}
+    />
     <main class="portfolio-page min-h-screen overflow-clip text-foreground">
       <LivingStarfield />
       <ScrollReveal />
