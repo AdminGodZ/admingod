@@ -51,6 +51,8 @@ const canonicalUrl = Astro.site
         document.documentElement.classList.toggle("dark", theme === "dark");
       } catch {}
     </script>
+    <!-- For a page's own head tags that need the theme to be known. -->
+    <slot name="head" />
   </head>
   <body class="antialiased">
     <slot />

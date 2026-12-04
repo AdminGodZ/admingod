@@ -1,0 +1,45 @@
+---
+// Starts downloading the hero logo from the page's head. Which logo that is
+// depends on the theme, which only the visitor's browser knows, so it can't
+// be a plain <link> in the HTML: this script runs right after the theme has
+// been applied (see layout.astro) and asks for the logo of that theme. The
+// logo is the largest thing on the first screen, and without this it would
+// only start loading once the page has been laid out.
+import {
+  type HeroLogoPlacement,
+  heroLogoImages,
+  heroLogoPlacements,
+} from "./hero-logo-sources";
+
+const logos = await Promise.all(
+  (Object.keys(heroLogoPlacements) as HeroLogoPlacement[]).map(
+    async (placement) => {
+      const { shownMedia, sizes } = heroLogoPlacements[placement];
+      const images = await heroLogoImages(placement);
+
+      return {
+        media: shownMedia,
+        sizes,
+        light: images.light.avif.srcSet.attribute,
+        dark: images.dark.avif.srcSet.attribute,
+      };
+    },
+  ),
+);
+
+// The browser only fetches the link whose `media` matches the screen, and
+// skips both if it can't show AVIF; the <picture> then loads the WebP.
+const script = `for (const logo of ${JSON.stringify(logos)}) {
+  const link = document.createElement("link");
+  link.rel = "preload";
+  link.as = "image";
+  link.type = "image/avif";
+  link.media = logo.media;
+  link.imageSrcset = document.documentElement.classList.contains("dark") ? logo.dark : logo.light;
+  link.imageSizes = logo.sizes;
+  link.fetchPriority = "high";
+  document.head.append(link);
+}`;
+---
+
+<script is:inline set:html={script} />
