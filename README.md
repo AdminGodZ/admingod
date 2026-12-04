@@ -27,7 +27,7 @@
 
 ### 🧭 Career roadmap
 
-<img src="docs/roadmap.webp" alt="The career roadmap branching into joining the cantonal police, continuing in IT, and the academic route" width="900" />
+<img src="docs/roadmap.webp" alt="The career roadmap: six stops on a line from growing up in Germany to software engineer, then a fork into joining the cantonal police, continuing in IT, and the academic route" width="900" />
 
 <sub>From school in Germany to an apprenticeship in Switzerland, and the paths I'm considering next.</sub>
 
