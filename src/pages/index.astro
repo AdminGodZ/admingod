@@ -294,6 +294,16 @@ const stack = [
             <div class="h-px flex-1 bg-black/10 dark:bg-white/12" />
           </div>
 
+          {/* Each tool icon is drawn in three places. Its path is written
+              into the page once here and referenced from the rest. */}
+          <svg width="0" height="0" class="absolute" aria-hidden="true">
+            {stack.map((item) => (
+              <symbol id={`tool-${item.icon.slug}`} viewBox="0 0 24 24">
+                <path d={item.icon.path} />
+              </symbol>
+            ))}
+          </svg>
+
           <div data-scroll-reveal="heading" class="hidden md:block">
             <StackOrbit items={stack} />
           </div>
@@ -311,7 +321,7 @@ const stack = [
                   class="pointer-events-none absolute -top-7 -right-7 h-32 w-32 fill-current text-black/[0.035] transition-transform duration-500 group-hover:scale-110 dark:text-white/[0.035]"
                   aria-hidden="true"
                 >
-                  <path d={item.icon.path} />
+                  <use href={`#tool-${item.icon.slug}`} />
                 </svg>
 
                 <div class="relative flex h-14 w-14 items-center justify-center rounded-md border border-black/8 bg-black/[0.025] dark:border-white/10 dark:bg-white/6">
@@ -320,7 +330,7 @@ const stack = [
                     class="h-8 w-8 fill-current text-black/78 dark:text-white/82"
                     aria-hidden="true"
                   >
-                    <path d={item.icon.path} />
+                    <use href={`#tool-${item.icon.slug}`} />
                   </svg>
                 </div>
 

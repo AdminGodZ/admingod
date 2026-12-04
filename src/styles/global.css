@@ -527,7 +527,7 @@ body {
     transform: translate(3px, -3px);
   }
 
-  /* LivingStarfield owns the persistent stars so those same points can twinkle. */
+  /* LivingStarfield draws the stars over this background. */
   .portfolio-page {
     position: relative;
     isolation: isolate;
@@ -612,67 +612,6 @@ body {
   .dark .project-card:hover {
     border-color: rgb(255 255 255 / 20%);
     box-shadow: 0 26px 58px rgb(0 0 0 / 72%);
-  }
-
-  .living-starfield__star {
-    --star-base: var(--star-light-base);
-    --star-color: 15 23 42;
-    --star-peak: var(--star-light-peak);
-
-    position: absolute;
-    top: var(--star-y);
-    left: var(--star-x);
-    width: var(--star-size);
-    height: var(--star-size);
-    border-radius: 999px;
-    background: rgb(var(--star-color));
-    box-shadow: 0 0 5px rgb(var(--star-color) / 22%);
-    opacity: var(--star-base);
-  }
-
-  .living-starfield__star--twinkle {
-    animation: living-persistent-star-twinkle var(--star-duration) ease-in-out
-      var(--star-delay) infinite;
-  }
-
-  .living-starfield__star--accent {
-    --star-color: 37 99 235;
-  }
-
-  .dark .living-starfield__star {
-    --star-base: var(--star-dark-base);
-    --star-color: 255 255 255;
-    --star-peak: var(--star-dark-peak);
-
-    box-shadow: 0 0 6px rgb(var(--star-color) / 30%);
-  }
-
-  .dark .living-starfield__star--accent {
-    --star-color: 96 165 250;
-  }
-
-  @keyframes living-persistent-star-twinkle {
-    0%,
-    28%,
-    100% {
-      opacity: var(--star-base);
-    }
-
-    64% {
-      opacity: var(--star-peak);
-    }
-  }
-
-  @media (max-width: 767px) {
-    .living-starfield__star--desktop-only {
-      display: none;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .living-starfield__star--twinkle {
-      animation: none;
-    }
   }
 }
 
