@@ -7,37 +7,37 @@
   ).matches;
 
   if (!reduceMotion && "IntersectionObserver" in window) {
-    revealItems.forEach((item) => {
-      item.classList.add("scroll-reveal-pending");
-    });
+    const pending = new Set(revealItems);
 
+    const reveal = (item: HTMLElement) => {
+      if (!pending.delete(item)) return;
+
+      const finishReveal = (event: AnimationEvent) => {
+        // Cards and touch screens run their own keyframes, so match the
+        // family of names rather than one of them. Missing one leaves the
+        // element holding its finished animation, and a layer, for good.
+        if (
+          event.target !== item ||
+          !event.animationName.startsWith("scroll-reveal-")
+        ) {
+          return;
+        }
+
+        item.classList.remove("scroll-reveal-pending", "scroll-reveal-visible");
+        item.removeEventListener("animationend", finishReveal);
+      };
+
+      item.addEventListener("animationend", finishReveal);
+      item.classList.add("scroll-reveal-visible");
+      observer.unobserve(item);
+    };
+
+    // Items reveal once they are a little way up from the bottom edge.
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) {
-            return;
-          }
-
-          const item = entry.target as HTMLElement;
-          const finishReveal = (event: AnimationEvent) => {
-            if (
-              event.target !== item ||
-              event.animationName !== "scroll-reveal-in"
-            ) {
-              return;
-            }
-
-            item.classList.remove(
-              "scroll-reveal-pending",
-              "scroll-reveal-visible",
-            );
-            item.removeEventListener("animationend", finishReveal);
-          };
-
-          item.addEventListener("animationend", finishReveal);
-          item.classList.add("scroll-reveal-visible");
-          observer.unobserve(item);
-        });
+        for (const entry of entries) {
+          if (entry.isIntersecting) reveal(entry.target as HTMLElement);
+        }
       },
       {
         rootMargin: "0px 0px -9% 0px",
@@ -45,8 +45,27 @@
       },
     );
 
-    revealItems.forEach((item) => {
+    // The last row of the page can never get that far up: on a tall screen
+    // it still sits inside the bottom margin when the page is scrolled to
+    // its end. Reaching the end reveals whatever is left on screen.
+    const pageEnd = document.createElement("div");
+    pageEnd.setAttribute("aria-hidden", "true");
+    document.body.append(pageEnd);
+    new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        for (const item of [...pending]) {
+          if (item.getClientRects().length > 0) reveal(item);
+        }
+      },
+      // Page heights are fractional, so the very end can sit a hair below
+      // the screen even at the last scroll position.
+      { rootMargin: "0px 0px 4px 0px" },
+    ).observe(pageEnd);
+
+    for (const item of revealItems) {
+      item.classList.add("scroll-reveal-pending");
       observer.observe(item);
-    });
+    }
   }
 </script>

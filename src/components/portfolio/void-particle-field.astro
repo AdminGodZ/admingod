@@ -32,6 +32,9 @@ const { class: className } = Astro.props;
   const sizeRange = 2.4;
   const spriteStep = 0.4;
   const spriteCount = Math.round(sizeRange / spriteStep) + 1;
+  const minFrameMs = 10;
+  // Below this share of the canvas on screen, the field stops animating.
+  const minVisibleRatio = 0.1;
 
   const clamp = (value: number, min: number, max: number) =>
     Math.min(max, Math.max(min, value));
@@ -72,29 +75,10 @@ const { class: className } = Astro.props;
     let height = 0;
     let dpr = 0;
     let particles: Particle[] = [];
-    let background: CanvasGradient | null = null;
     let sprites: Sprite[] = [];
     let raf = 0;
     let last = performance.now();
     let dark = document.documentElement.classList.contains("dark");
-
-    const createBackground = () => {
-      const gradient = ctx.createLinearGradient(0, height, 0, 0);
-      gradient.addColorStop(
-        0,
-        dark ? "rgba(255, 255, 255, 0.055)" : "rgba(10, 10, 10, 0.085)",
-      );
-      gradient.addColorStop(
-        0.22,
-        dark ? "rgba(245, 245, 245, 0.026)" : "rgba(14, 14, 14, 0.04)",
-      );
-      gradient.addColorStop(
-        0.56,
-        dark ? "rgba(235, 235, 235, 0.008)" : "rgba(16, 16, 16, 0.012)",
-      );
-      gradient.addColorStop(1, "rgba(16, 16, 16, 0)");
-      return gradient;
-    };
 
     // Canvas shadows are slow, far too slow to draw on hundreds of particles
     // every frame on a phone. Each size of dot is drawn with its glow once,
@@ -143,7 +127,6 @@ const { class: className } = Astro.props;
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      background = createBackground();
       sprites = createSprites();
 
       const count = clamp(Math.floor(width / 4.8), 220, 560);
@@ -162,11 +145,6 @@ const { class: className } = Astro.props;
       const time = now * 0.001;
 
       ctx.clearRect(0, 0, width, height);
-
-      if (background) {
-        ctx.fillStyle = background;
-        ctx.fillRect(0, 0, width, height);
-      }
 
       for (let i = 0; i < particles.length; i += 1) {
         const particle = particles[i];
@@ -203,8 +181,10 @@ const { class: className } = Astro.props;
     // size or theme changes, without advancing the particles.
     const drawStill = () => draw(last);
 
+    // On 120Hz screens every other frame is skipped: the particles drift
+    // slowly enough that drawing them 120 times a second only costs battery.
     const frame = (now: number) => {
-      draw(now);
+      if (now - last >= minFrameMs) draw(now);
       raf = window.requestAnimationFrame(frame);
     };
 
@@ -233,7 +213,6 @@ const { class: className } = Astro.props;
       if (nextDark === dark) return;
 
       dark = nextDark;
-      background = createBackground();
       sprites = createSprites();
 
       if (prefersReducedMotion) {
@@ -245,15 +224,18 @@ const { class: className } = Astro.props;
       attributeFilter: ["class"],
     });
 
-    // The hero scrolls away for most of the page; only animate while the
-    // canvas is on screen.
-    const visibilityObserver = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        start();
-      } else {
-        stop();
-      }
-    });
+    // The hero scrolls away for most of the page; only animate while a
+    // real part of the canvas is on screen, not the last sliver of it.
+    const visibilityObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry && entry.intersectionRatio > minVisibleRatio) {
+          start();
+        } else {
+          stop();
+        }
+      },
+      { threshold: [0, minVisibleRatio, minVisibleRatio * 2] },
+    );
     visibilityObserver.observe(canvas);
 
     if (prefersReducedMotion) {
