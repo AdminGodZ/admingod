@@ -1,9 +1,15 @@
 ---
 // The hero logo in its light- and dark-theme variants for one breakpoint.
 // The hero renders one of these per breakpoint and hides the other with CSS,
-// but hidden eager images still download. While `hiddenMedia` matches, each
-// <picture> swaps in an inline blank image, so visitors only fetch the logos
-// at the breakpoint they are actually on.
+// but hidden eager images still download. Two things keep a visitor to one
+// logo download:
+// - While `hiddenMedia` matches, each <picture> swaps in an inline blank
+//   image, so only the logos for the current breakpoint are fetched.
+// - Only the light-theme logo loads eagerly. The dark-theme one is lazy, so
+//   it is fetched when it is actually shown: on a visit in dark mode, or when
+//   the theme toggle is about to be used (see layout.astro).
+// Each logo is offered as AVIF, about a quarter of the WebP's size, with the
+// WebP as the fallback.
 import { getImage } from "astro:assets";
 import darkLogo from "@/assets/admingod_dark_transparent.png";
 import whiteLogo from "@/assets/admingod_white_transparent.png";
@@ -33,33 +39,40 @@ const blankImage =
 
 const variants = await Promise.all(
   [
-    { src: darkLogo, variantClass: lightClass },
-    { src: whiteLogo, variantClass: darkClass },
-  ].map(async ({ src, variantClass }) => ({
-    image: await getImage({
-      src,
-      width,
-      height: width,
-      widths,
-    }),
-    variantClass,
-  })),
+    { src: darkLogo, variantClass: lightClass, eager: true },
+    { src: whiteLogo, variantClass: darkClass, eager: false },
+  ].map(async ({ src, variantClass, eager }) => {
+    const options = { src, width, height: width, widths };
+
+    return {
+      avif: await getImage({ ...options, format: "avif", quality: 60 }),
+      webp: await getImage(options),
+      variantClass,
+      eager,
+    };
+  }),
 );
 ---
 
 {
-  variants.map(({ image, variantClass }) => (
+  variants.map(({ avif, webp, variantClass, eager }) => (
     <picture class="contents">
       <source media={hiddenMedia} srcset={blankImage} />
+      <source
+        type="image/avif"
+        srcset={avif.srcSet.attribute}
+        sizes={sizes}
+      />
       <img
-        src={image.src}
-        srcset={image.srcSet.attribute}
+        src={webp.src}
+        srcset={webp.srcSet.attribute}
         sizes={sizes}
         width={width}
         height={width}
         alt="AdminGod logo"
-        loading="eager"
-        fetchpriority="high"
+        loading={eager ? "eager" : "lazy"}
+        fetchpriority={eager ? "high" : undefined}
+        data-theme-image={eager ? undefined : ""}
         decoding="async"
         draggable="false"
         class:list={[className, variantClass]}
