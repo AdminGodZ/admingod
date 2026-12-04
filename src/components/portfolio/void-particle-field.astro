@@ -1,4 +1,7 @@
 ---
+// The canvas of particles rising through the hero. They are drawn in a
+// worker where the browser allows it, so the page's own thread stays free;
+// otherwise the same code (void-particle-engine.ts) draws them from here.
 interface Props {
   class?: string;
 }
@@ -9,224 +12,116 @@ const { class: className } = Astro.props;
 <canvas data-void-particle-field class={className}></canvas>
 
 <script>
-  type Particle = {
-    x: number;
-    y: number;
-    speed: number;
-    size: number;
-    alpha: number;
-    drift: number;
-    phase: number;
-    sprite: number;
-  };
+  import {
+    createParticleField,
+    type FieldConfig,
+    type ParticleField,
+  } from "./void-particle-engine";
+  import type { FieldMessage } from "./void-particle-worker";
 
-  // A pre-drawn glowing dot, with how far its glow reaches past the dot.
-  type Sprite = {
-    image: HTMLCanvasElement;
-    offset: number;
-    extent: number;
-  };
-
-  // Particle sizes run from 1px to 3.4px; each 0.4px step gets its own sprite.
-  const minSize = 1;
-  const sizeRange = 2.4;
-  const spriteStep = 0.4;
-  const spriteCount = Math.round(sizeRange / spriteStep) + 1;
-  const minFrameMs = 10;
   // Below this share of the canvas on screen, the field stops animating.
   const minVisibleRatio = 0.1;
+  // How long the worker gets to say it is ready before the page draws itself.
+  const workerTimeoutMs = 4000;
 
-  const clamp = (value: number, min: number, max: number) =>
-    Math.min(max, Math.max(min, value));
+  // Asks for a worker that can draw the field. Resolves with null if workers
+  // or off-screen canvases aren't available, or if the worker never reports.
+  const startWorker = () =>
+    new Promise<Worker | null>((resolve) => {
+      if (
+        typeof Worker === "undefined" ||
+        !("transferControlToOffscreen" in HTMLCanvasElement.prototype)
+      ) {
+        resolve(null);
+        return;
+      }
 
-  function sampleEdgeX(width: number) {
-    if (Math.random() < 0.14) {
-      const centerSpread = width * 0.14;
-      return width * 0.5 + (Math.random() - 0.5) * centerSpread;
-    }
+      let worker: Worker;
+      try {
+        worker = new Worker(
+          new URL("./void-particle-worker.ts", import.meta.url),
+          { type: "module" },
+        );
+      } catch {
+        resolve(null);
+        return;
+      }
 
-    const side = Math.random() < 0.5 ? -1 : 1;
-    const edgeBias = Math.random() ** 0.36;
-    const center = width * 0.5;
-    const offset = edgeBias * width * 0.48;
-    return center + side * offset;
-  }
+      const settle = (ready: boolean) => {
+        window.clearTimeout(timeout);
+        worker.removeEventListener("message", onMessage);
+        worker.removeEventListener("error", onError);
+        if (!ready) worker.terminate();
+        resolve(ready ? worker : null);
+      };
+      const onMessage = (event: MessageEvent<{ ready: boolean }>) =>
+        settle(event.data.ready === true);
+      const onError = () => settle(false);
+      const timeout = window.setTimeout(() => settle(false), workerTimeoutMs);
 
-  function resetParticle(particle: Particle, width: number, height: number) {
-    particle.x = sampleEdgeX(width);
-    particle.y = height + Math.random() * (height * 0.25 + 20);
-    particle.speed = 0.42 + Math.random() * 1.25;
-    particle.size = minSize + Math.random() * sizeRange;
-    particle.sprite = Math.round((particle.size - minSize) / spriteStep);
-    particle.alpha = 0.22 + Math.random() * 0.62;
-    particle.drift = (Math.random() - 0.5) * 0.18;
-    particle.phase = Math.random() * Math.PI * 2;
-  }
+      worker.addEventListener("message", onMessage);
+      worker.addEventListener("error", onError);
+    });
 
-  function startParticleField(canvas: HTMLCanvasElement) {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
+  async function startParticleField(canvas: HTMLCanvasElement) {
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    let width = 0;
-    let height = 0;
-    let dpr = 0;
-    let particles: Particle[] = [];
-    let sprites: Sprite[] = [];
-    let raf = 0;
-    let last = performance.now();
-    let dark = document.documentElement.classList.contains("dark");
+    // With reduced motion the field is drawn once and never animates, which
+    // isn't worth starting a worker for.
+    const worker = prefersReducedMotion ? null : await startWorker();
+    let field: ParticleField | null;
 
-    // Canvas shadows are slow, far too slow to draw on hundreds of particles
-    // every frame on a phone. Each size of dot is drawn with its glow once,
-    // and the frames stamp those copies instead.
-    const createSprites = () =>
-      Array.from({ length: spriteCount }, (_, index): Sprite => {
-        const size = minSize + index * spriteStep;
-        // Shadow blur is in device pixels; the canvas transform doesn't scale it.
-        const blur = 6 + size * 2.6;
-        const padding = Math.ceil(blur * 1.5);
-        const core = size * dpr;
-        const extent = Math.ceil(core + padding * 2);
-        const image = document.createElement("canvas");
-        image.width = extent;
-        image.height = extent;
-        const spriteCtx = image.getContext("2d");
-        if (spriteCtx) {
-          spriteCtx.fillStyle = dark ? "rgb(226, 226, 226)" : "rgb(22, 22, 22)";
-          spriteCtx.shadowBlur = blur;
-          spriteCtx.shadowColor = dark
-            ? "rgba(255, 255, 255, 0.18)"
-            : "rgba(0, 0, 0, 0.35)";
-          spriteCtx.fillRect(padding, padding, core, core);
-        }
-        return { image, offset: padding / dpr, extent: extent / dpr };
-      });
+    if (worker) {
+      const offscreen = canvas.transferControlToOffscreen();
+      const send = (message: FieldMessage, transfer: Transferable[] = []) =>
+        worker.postMessage(message, transfer);
 
-    const resize = () => {
-      canvas.style.removeProperty("width");
-      canvas.style.removeProperty("height");
+      send({ type: "canvas", canvas: offscreen }, [offscreen]);
+      field = {
+        configure: (config) => send({ type: "configure", config }),
+        start: () => send({ type: "run", running: true }),
+        stop: () => send({ type: "run", running: false }),
+        drawStill: () => send({ type: "still" }),
+      };
+    } else {
+      field = createParticleField(canvas);
+    }
 
+    if (!field) return;
+    const { configure, start, stop, drawStill } = field;
+
+    const measure = (): FieldConfig => {
       const rect = canvas.getBoundingClientRect();
-      const nextWidth = Math.max(1, Math.floor(rect.width));
-      const nextHeight = Math.max(1, Math.floor(rect.height));
-      const nextDpr = Math.min(window.devicePixelRatio || 1, 1.8);
 
-      // Mobile browsers fire resize while the URL bar slides in and out;
-      // keep the running field unless the canvas really changed size.
-      if (nextWidth === width && nextHeight === height && nextDpr === dpr) {
-        return;
-      }
-
-      width = nextWidth;
-      height = nextHeight;
-      dpr = nextDpr;
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      sprites = createSprites();
-
-      const count = clamp(Math.floor(width / 4.8), 220, 560);
-      particles = Array.from({ length: count }, () => {
-        const particle = {} as Particle;
-        resetParticle(particle, width, height);
-        particle.y -= Math.random() * height * 0.24;
-        return particle;
-      });
+      return {
+        width: Math.max(1, Math.floor(rect.width)),
+        height: Math.max(1, Math.floor(rect.height)),
+        dpr: Math.min(window.devicePixelRatio || 1, 1.8),
+        dark: document.documentElement.classList.contains("dark"),
+      };
     };
 
-    const draw = (now: number) => {
-      const delta = Math.min(40, now - last);
-      last = now;
-      const dt = delta / 16.666;
-      const time = now * 0.001;
-
-      ctx.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < particles.length; i += 1) {
-        const particle = particles[i];
-        particle.y -= particle.speed * dt;
-        particle.x +=
-          Math.sin(time * 0.8 + particle.phase) * 0.08 + particle.drift * dt;
-
-        const centerPull = (width * 0.5 - particle.x) * 0.0008;
-        particle.x += centerPull;
-
-        if (particle.y < -8 || particle.x < -12 || particle.x > width + 12) {
-          resetParticle(particle, width, height);
-        }
-
-        const rise = 1 - clamp(particle.y / height, 0, 1);
-        const fade = clamp(1 - rise * 0.95, 0.06, 1);
-        const alpha = clamp(particle.alpha * fade * 1.08, 0, 1);
-        const sprite = sprites[particle.sprite];
-        if (!sprite) continue;
-        ctx.globalAlpha = dark ? alpha * 0.72 : alpha;
-        ctx.drawImage(
-          sprite.image,
-          particle.x - sprite.offset,
-          particle.y - sprite.offset,
-          sprite.extent,
-          sprite.extent,
-        );
-      }
-
-      ctx.globalAlpha = 1;
+    // With reduced motion the field is redrawn only when its size or the
+    // theme changes, without moving the particles on.
+    const update = () => {
+      configure(measure());
+      if (prefersReducedMotion) drawStill();
     };
 
-    // With reduced motion the field is drawn once, and redrawn only when the
-    // size or theme changes, without advancing the particles.
-    const drawStill = () => draw(last);
-
-    // On 120Hz screens every other frame is skipped: the particles drift
-    // slowly enough that drawing them 120 times a second only costs battery.
-    const frame = (now: number) => {
-      if (now - last >= minFrameMs) draw(now);
-      raf = window.requestAnimationFrame(frame);
-    };
-
-    const start = () => {
-      if (raf || prefersReducedMotion) return;
-      last = performance.now();
-      raf = window.requestAnimationFrame(frame);
-    };
-
-    const stop = () => {
-      window.cancelAnimationFrame(raf);
-      raf = 0;
-    };
-
-    const onResize = () => {
-      resize();
-      if (prefersReducedMotion) {
-        drawStill();
-      }
-    };
-
-    resize();
-    window.addEventListener("resize", onResize, { passive: true });
-    const themeObserver = new MutationObserver(() => {
-      const nextDark = document.documentElement.classList.contains("dark");
-      if (nextDark === dark) return;
-
-      dark = nextDark;
-      sprites = createSprites();
-
-      if (prefersReducedMotion) {
-        drawStill();
-      }
-    });
-    themeObserver.observe(document.documentElement, {
+    update();
+    window.addEventListener("resize", update, { passive: true });
+    new MutationObserver(update).observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["class"],
     });
 
+    if (prefersReducedMotion) return;
+
     // The hero scrolls away for most of the page; only animate while a
     // real part of the canvas is on screen, not the last sliver of it.
-    const visibilityObserver = new IntersectionObserver(
+    new IntersectionObserver(
       ([entry]) => {
         if (entry && entry.intersectionRatio > minVisibleRatio) {
           start();
@@ -235,12 +130,7 @@ const { class: className } = Astro.props;
         }
       },
       { threshold: [0, minVisibleRatio, minVisibleRatio * 2] },
-    );
-    visibilityObserver.observe(canvas);
-
-    if (prefersReducedMotion) {
-      drawStill();
-    }
+    ).observe(canvas);
   }
 
   for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
