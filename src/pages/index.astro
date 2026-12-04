@@ -23,6 +23,7 @@ import regicideLogoDark from "@/assets/projects/regicide-dark.svg";
 import theGameLogo from "@/assets/projects/the-game.png";
 import CareerRoadmap from "@/components/portfolio/career-roadmap.astro";
 import HeroLogo from "@/components/portfolio/hero-logo.astro";
+import HeroLogoPreload from "@/components/portfolio/hero-logo-preload.astro";
 import { HeroTextReveal } from "@/components/portfolio/hero-text-reveal";
 import LivingStarfield from "@/components/portfolio/living-starfield.astro";
 import ProjectLogo from "@/components/portfolio/project-logo.astro";
@@ -117,6 +118,7 @@ const stack = [
 ---
 
 <Layout>
+  <HeroLogoPreload slot="head" />
     {/* Chromium starts rendering the contact page as soon as a link to it is
         hovered or pressed, so opening it is instant. Other browsers ignore
         this. */}
@@ -144,10 +146,7 @@ const stack = [
 
         <aside class="pointer-events-none absolute inset-y-0 right-[2vw] left-[58%] z-[4] hidden items-center justify-center lg:flex">
           <HeroLogo
-            hiddenMedia="(width < 64rem)"
-            width={900}
-            widths={[640, 750, 828, 900, 1080, 1254]}
-            sizes="min(44vw, 880px)"
+            placement="wide"
             class="h-auto w-[min(44vw,880px)] select-none object-contain"
             lightClass="opacity-95 drop-shadow-[0_38px_54px_rgba(0,0,0,0.22)] dark:hidden"
             darkClass="hidden opacity-90 drop-shadow-[0_38px_54px_rgba(0,0,0,0.7)] dark:block"
@@ -198,10 +197,7 @@ const stack = [
 
           <aside class="relative z-[5] flex justify-center pb-20 lg:hidden">
             <HeroLogo
-              hiddenMedia="(width >= 64rem)"
-              width={760}
-              widths={[640, 750, 760, 828, 1080, 1254]}
-              sizes="min(100vw - 2.5rem, 560px)"
+              placement="narrow"
               class="h-auto w-full max-w-[560px] select-none object-contain"
               lightClass="drop-shadow-[0_34px_48px_rgba(0,0,0,0.2)] dark:hidden"
               darkClass="hidden opacity-90 drop-shadow-[0_34px_48px_rgba(0,0,0,0.7)] dark:block"
