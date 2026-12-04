@@ -35,6 +35,30 @@ const stars = Array.from({ length: starColumns * starRows }, (_, index) => {
   };
 });
 
+// There are 200 stars, so what each one carries in the page is kept short:
+// bare numbers under one-letter names, and the twinkle values only on the
+// stars that twinkle. x/y are percentages, s is pixels, l/d are the resting
+// opacity in the light and dark theme, lp/dp the peak, t/w the twinkle's
+// duration and delay.
+const short = (value: number) => String(value).replace(/^(-?)0\./, "$1.");
+
+const starStyle = (star: (typeof stars)[number]) =>
+  [
+    `--x:${short(star.x)}`,
+    `--y:${short(star.y)}`,
+    `--s:${short(star.size)}`,
+    `--l:${short(star.lightBase)}`,
+    `--d:${short(star.darkBase)}`,
+    ...(star.twinkles
+      ? [
+          `--lp:${short(star.lightPeak)}`,
+          `--dp:${short(star.darkPeak)}`,
+          `--t:${short(star.duration)}s`,
+          `--w:${short(star.delay)}s`,
+        ]
+      : []),
+  ].join(";");
+
 const shootingStars = [
   {
     x: -16,
@@ -62,16 +86,13 @@ const shootingStars = [
 <div class="living-starfield" aria-hidden="true">
   {
     stars.map((star) => (
-      <span
-        class:list={[
-          "living-starfield__star",
-          {
-            "living-starfield__star--twinkle": star.twinkles,
-            "living-starfield__star--desktop-only": star.desktopOnly,
-            "living-starfield__star--accent": star.accent,
-          },
-        ]}
-        style={`--star-x:${star.x}%;--star-y:${star.y}%;--star-size:${star.size}px;--star-duration:${star.duration}s;--star-delay:${star.delay}s;--star-light-base:${star.lightBase};--star-dark-base:${star.darkBase};--star-light-peak:${star.lightPeak};--star-dark-peak:${star.darkPeak};`}
+      <i
+        class:list={{
+          twinkle: star.twinkles,
+          wide: star.desktopOnly,
+          accent: star.accent,
+        }}
+        style={starStyle(star)}
       />
     ))
   }
@@ -86,7 +107,7 @@ const shootingStars = [
   }
 </div>
 
-<style>
+<style is:global>
   .living-starfield {
     --living-shooting-core-color: 15 23 42;
     --living-shooting-tail-color: 37 99 235;
@@ -98,9 +119,63 @@ const shootingStars = [
     pointer-events: none;
   }
 
-  :global(html.dark) .living-starfield {
+  html.dark .living-starfield {
     --living-shooting-core-color: 255 255 255;
     --living-shooting-tail-color: 147 197 253;
+  }
+
+  .living-starfield > i {
+    --base: var(--l);
+    --peak: var(--lp);
+    --color: 15 23 42;
+
+    position: absolute;
+    top: calc(var(--y) * 1%);
+    left: calc(var(--x) * 1%);
+    width: calc(var(--s) * 1px);
+    height: calc(var(--s) * 1px);
+    border-radius: 999px;
+    background: rgb(var(--color));
+    box-shadow: 0 0 5px rgb(var(--color) / 22%);
+    opacity: var(--base);
+  }
+
+  .living-starfield > .twinkle {
+    animation: living-starfield-twinkle var(--t) ease-in-out var(--w) infinite;
+  }
+
+  .living-starfield > .accent {
+    --color: 37 99 235;
+  }
+
+  html.dark .living-starfield > i {
+    --base: var(--d);
+    --peak: var(--dp);
+    --color: 255 255 255;
+
+    box-shadow: 0 0 6px rgb(var(--color) / 30%);
+  }
+
+  html.dark .living-starfield > .accent {
+    --color: 96 165 250;
+  }
+
+  @keyframes living-starfield-twinkle {
+    0%,
+    28%,
+    100% {
+      opacity: var(--base);
+    }
+
+    64% {
+      opacity: var(--peak);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .living-starfield > .wide {
+      display: none;
+    }
   }
 
   .living-starfield__shooting-star {
@@ -191,6 +266,10 @@ const shootingStars = [
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .living-starfield > .twinkle {
+      animation: none;
+    }
+
     .living-starfield__shooting-star {
       display: none;
     }

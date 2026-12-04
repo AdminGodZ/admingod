@@ -10,7 +10,8 @@ interface Props {
   items: {
     name: string;
     type: string;
-    icon: { path: string };
+    // The page defines a <symbol id="tool-{slug}"> for each icon.
+    icon: { slug: string };
   }[];
   innerCount?: number;
   class?: string;
@@ -82,7 +83,7 @@ const orbitItems = items.map((item, index) => {
         >
           <span class="stack-orbit__tile">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={item.icon.path} />
+              <use href={`#tool-${item.icon.slug}`} />
             </svg>
           </span>
           <span class="stack-orbit__label">
