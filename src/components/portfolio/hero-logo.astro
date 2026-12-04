@@ -1,61 +1,45 @@
 ---
-// The hero logo in its light- and dark-theme variants for one breakpoint.
-// The hero renders one of these per breakpoint and hides the other with CSS,
-// but hidden eager images still download. Two things keep a visitor to one
-// logo download:
-// - While `hiddenMedia` matches, each <picture> swaps in an inline blank
-//   image, so only the logos for the current breakpoint are fetched.
-// - Only the light-theme logo loads eagerly. The dark-theme one is lazy, so
-//   it is fetched when it is actually shown: on a visit in dark mode, or when
-//   the theme toggle is about to be used (see layout.astro).
-// Each logo is offered as AVIF, about a quarter of the WebP's size, with the
-// WebP as the fallback.
-import { getImage } from "astro:assets";
-import darkLogo from "@/assets/admingod_dark_transparent.png";
-import whiteLogo from "@/assets/admingod_white_transparent.png";
+// The hero logo in its light- and dark-theme variants for one placement.
+// The hero renders one of these per placement and hides the others with CSS,
+// but hidden images still download unless something stops them. Two things
+// keep a visitor to one logo download:
+// - While the placement's `hiddenMedia` matches, each <picture> swaps in an
+//   inline blank image, so only the logos for the current screen width are
+//   fetched.
+// - Both theme variants are lazy, and a lazy image that isn't displayed is
+//   never fetched. The one for the current theme is on screen and loads; the
+//   other waits until the theme toggle is about to be used (see
+//   layout.astro).
+// Lazy images are found later than eager ones, so hero-logo-preload.astro
+// starts the download of the right logo from the page's head.
+import {
+  type HeroLogoPlacement,
+  heroLogoImages,
+  heroLogoPlacements,
+} from "./hero-logo-sources";
 
 interface Props {
-  hiddenMedia: string;
-  width: number;
-  widths: number[];
-  sizes: string;
+  placement: HeroLogoPlacement;
   class: string;
   lightClass: string;
   darkClass: string;
 }
 
-const {
-  hiddenMedia,
-  width,
-  widths,
-  sizes,
-  class: className,
-  lightClass,
-  darkClass,
-} = Astro.props;
+const { placement, class: className, lightClass, darkClass } = Astro.props;
+const { hiddenMedia, width, sizes } = heroLogoPlacements[placement];
 
 const blankImage =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
-const variants = await Promise.all(
-  [
-    { src: darkLogo, variantClass: lightClass, eager: true },
-    { src: whiteLogo, variantClass: darkClass, eager: false },
-  ].map(async ({ src, variantClass, eager }) => {
-    const options = { src, width, height: width, widths };
-
-    return {
-      avif: await getImage({ ...options, format: "avif", quality: 60 }),
-      webp: await getImage(options),
-      variantClass,
-      eager,
-    };
-  }),
-);
+const images = await heroLogoImages(placement);
+const variants = [
+  { ...images.light, variantClass: lightClass },
+  { ...images.dark, variantClass: darkClass },
+];
 ---
 
 {
-  variants.map(({ avif, webp, variantClass, eager }) => (
+  variants.map(({ avif, webp, variantClass }) => (
     <picture class="contents">
       <source media={hiddenMedia} srcset={blankImage} />
       <source
@@ -70,9 +54,9 @@ const variants = await Promise.all(
         width={width}
         height={width}
         alt="AdminGod logo"
-        loading={eager ? "eager" : "lazy"}
-        fetchpriority={eager ? "high" : undefined}
-        data-theme-image={eager ? undefined : ""}
+        loading="lazy"
+        fetchpriority="high"
+        data-theme-image
         decoding="async"
         draggable="false"
         class:list={[className, variantClass]}
