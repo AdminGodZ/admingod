@@ -2,7 +2,7 @@
 // Tool icons orbiting the AdminGod logo on two tilted rings. Positions are
 // driven by a small requestAnimationFrame loop so items can scale, dim and
 // pass behind the logo as they travel around the back of a ring.
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import adminGodLogo from "@/assets/admingod_dark_transparent.png";
 import whiteLogo from "@/assets/admingod_white_transparent.png";
 
@@ -42,8 +42,10 @@ const orbitItems = items.map((item, index) => {
   </div>
 
   <div class="stack-orbit__core" aria-hidden="true">
-    <Image
+    <Picture
       src={adminGodLogo}
+      formats={["avif", "webp"]}
+      quality={60}
       alt=""
       width={420}
       widths={[280, 420, 560, 840]}
@@ -53,8 +55,11 @@ const orbitItems = items.map((item, index) => {
       draggable="false"
       class="stack-orbit__logo dark:hidden"
     />
-    <Image
+    <Picture
       src={whiteLogo}
+      formats={["avif", "webp"]}
+      quality={60}
+      data-theme-image
       alt=""
       width={420}
       widths={[280, 420, 560, 840]}

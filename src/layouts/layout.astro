@@ -102,6 +102,21 @@ const canonicalUrl = Astro.site
         syncToggle();
       };
 
+      // Images that only one theme shows are lazy, so the hidden ones are
+      // never fetched. Fetch them as soon as the toggle is about to be used,
+      // so the other theme is complete by the time it appears.
+      const loadThemeImages = () => {
+        for (const image of document.querySelectorAll<HTMLImageElement>(
+          "img[data-theme-image]",
+        )) {
+          image.loading = "eager";
+        }
+      };
+
+      for (const intent of ["pointerenter", "pointerdown", "focus"]) {
+        toggle?.addEventListener(intent, loadThemeImages, { once: true });
+      }
+
       syncToggle();
       toggle?.addEventListener("click", (event) => {
         const button = event.currentTarget as HTMLButtonElement;
