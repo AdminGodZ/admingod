@@ -19,9 +19,9 @@
 
 ### 🛠️ Built projects
 
-<img src="docs/work.webp" alt="Built projects: AdminSearch, AetherZ and Aeralyth cards, two of them with green Live status pills" width="900" />
+<img src="docs/work.webp" alt="Project cards for AdminSearch, AetherZ, Aeralyth, Broadside, Regicide and The Game" width="900" />
 
-<sub>A search engine, a chess engine and a self-hosted cloud. The ones I host show whether they're live.</sub>
+<sub>A search engine, a self-hosted cloud, engines for chess, Battleship and checkers, and a co-op card game.</sub>
 
 <br /><br />
 

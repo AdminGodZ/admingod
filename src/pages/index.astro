@@ -29,7 +29,6 @@ import LivingStarfield from "@/components/portfolio/living-starfield.astro";
 import ProjectLogo from "@/components/portfolio/project-logo.astro";
 import ScrollReveal from "@/components/portfolio/scroll-reveal.astro";
 import ScrollSidebar from "@/components/portfolio/scroll-sidebar.astro";
-import ServiceStatus from "@/components/portfolio/service-status.astro";
 import StackOrbit from "@/components/portfolio/stack-orbit.astro";
 import VoidParticleField from "@/components/portfolio/void-particle-field.astro";
 import Layout from "@/layouts/layout.astro";
@@ -45,7 +44,6 @@ const projects = [
     logoDark: adminSearchLogoDark,
     logoScale: 0.82,
     href: "https://github.com/AdminGodZ/AdminSearch",
-    liveUrl: "https://search.admingod.ch",
   },
   {
     name: "AetherZ",
@@ -68,7 +66,6 @@ const projects = [
     logoDark: aeralythLogoDark,
     logoScale: 0.9,
     href: "https://github.com/AdminGodZ/Aeralyth",
-    liveUrl: "https://cloud.admingod.ch",
   },
   {
     name: "Broadside",
@@ -89,7 +86,7 @@ const projects = [
     meta: "C++26 / Checkers AI",
     logo: regicideLogo,
     logoDark: regicideLogoDark,
-    logoScale: 0.82,
+    logoScale: 0.9,
     href: "https://github.com/AdminGodZ/Regicide",
   },
   {
@@ -101,7 +98,6 @@ const projects = [
     logo: theGameLogo,
     logoScale: 0.92,
     href: "https://github.com/AdminGodZ/The-Game",
-    liveUrl: "https://the-game-th.vercel.app",
   },
 ];
 
@@ -256,12 +252,6 @@ const stack = [
                   />
                 </div>
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-white/90 dark:bg-white/8" />
-                {project.liveUrl ? (
-                  <ServiceStatus
-                    url={project.liveUrl}
-                    class="absolute top-4 left-4 z-10"
-                  />
-                ) : null}
                 <div class="relative z-10 mt-auto flex w-full items-end justify-between gap-5">
                   <div>
                     <h3 class="text-3xl font-black tracking-tight text-black dark:text-white">
