@@ -343,26 +343,22 @@ const academicSteps = [
     color: var(--node);
   }
 
+  /* A soft ring that breathes around it. Only its opacity moves: a ring that
+     grows would keep the main thread busy on every frame, wherever on the
+     page the visitor is (see .hero-wave in global.css). */
   .roadmap-stop.is-current .roadmap-node::after {
     position: absolute;
-    inset: -1.5px;
+    inset: -0.5rem;
     border: 1.5px solid var(--ink);
     border-radius: inherit;
     content: "";
     opacity: 0;
-    animation: roadmap-ping 2.8s cubic-bezier(0, 0, 0.2, 1) 1.2s infinite;
+    animation: roadmap-pulse 2.8s ease-in-out 1.2s infinite;
   }
 
-  @keyframes roadmap-ping {
-    from {
-      opacity: 0.55;
-      transform: scale(1);
-    }
-
-    70%,
-    to {
-      opacity: 0;
-      transform: scale(1.9);
+  @keyframes roadmap-pulse {
+    50% {
+      opacity: 0.4;
     }
   }
 
