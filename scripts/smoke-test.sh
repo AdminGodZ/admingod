@@ -38,9 +38,9 @@ expect /favicon.ico 200
 expect /research 404
 expect /does-not-exist 404 "<html"
 
-asset="$(curl -s "$base_url/" | grep -o '/_astro/[^"]*\.css' | head -n 1)"
+asset="$(curl -s "$base_url/" | grep -o '/_astro/[^" ,]*\.avif' | sed -n 1p)"
 if [[ -z "$asset" ]]; then
-  echo "FAIL no /_astro CSS asset referenced from /"
+  echo "FAIL no /_astro image referenced from /"
   failures=$((failures + 1))
 elif ! curl -sI "$base_url$asset" | grep -qi "cache-control: public, max-age=31536000, immutable"; then
   echo "FAIL $asset is not served with immutable caching"
