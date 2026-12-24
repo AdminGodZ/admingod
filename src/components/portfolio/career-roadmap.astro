@@ -1,76 +1,165 @@
 ---
-// The career roadmap: one line through the chapters so far, then the fork of
-// paths that could come next. It sits in the page like any other section and
-// scrolls with it. The line draws itself once, as each part comes into view;
-// without JavaScript or with reduced motion everything is simply shown.
+// The career roadmap, drawn like a rail map: one line from Germany to today,
+// where it splits into the paths that could come next. On wide screens the
+// height of a stop follows the school level, so the year repeated at level B
+// and the climb to level A can be seen. On phones the map runs down the page
+// and the level becomes the lane. Choosing a stop runs the dark line to it
+// and shows what happened there.
 
-import {
-  BriefcaseBusiness,
-  Code2,
-  Crosshair,
-  GraduationCap,
-  House,
-  MapPin,
-  School,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
-const milestones = [
+type Stop = {
+  id: string;
+  // The stop the line comes from.
+  from?: string;
+  name: string;
+  // Position on the wide map in percent, and the lane on the narrow one.
+  x: number;
+  y: number;
+  lane: number;
+  // Where the name goes on the wide map, clear of the line.
+  side: "below" | "above" | "start" | "end" | "now";
+  // An earlier plan: its line is dashed.
+  closed?: boolean;
+  when: string;
+  title: string;
+  text?: string;
+  steps?: string[];
+};
+
+const stops: Stop[] = [
   {
-    label: "Before Switzerland",
+    id: "germany",
+    name: "Germany",
+    x: 4.5,
+    y: 72,
+    lane: 1,
+    side: "above",
+    when: "Before Switzerland",
     title: "Growing up in Germany",
-    description:
-      "I spent my early years and attended school in Germany before moving to Switzerland.",
-    icon: House,
+    text: "I spent my early years and attended school in Germany before moving to Switzerland.",
   },
   {
-    label: "Arrival in Switzerland",
-    title: "Germany → Switzerland",
-    description:
-      "Moved to Switzerland and joined lower secondary school at level B in year 2.",
-    icon: MapPin,
+    id: "switzerland",
+    from: "germany",
+    name: "Switzerland",
+    x: 16,
+    y: 72,
+    lane: 1,
+    side: "above",
+    when: "Arrival in Switzerland",
+    title: "Moving to Switzerland",
+    text: "Moved to Switzerland and joined lower secondary school at level B in year 2.",
   },
   {
-    label: "Around 1.5 years",
+    id: "level-b",
+    from: "switzerland",
+    name: "Level B, year 1",
+    x: 27,
+    y: 87,
+    lane: 0,
+    side: "below",
+    when: "Around 1.5 years",
     title: "Finding my footing at level B",
-    description:
-      "Stayed at lower secondary level B for around one and a half years, including one class change back to year 1.",
-    icon: School,
+    text: "Stayed at lower secondary level B for around one and a half years, including one class change back to year 1.",
   },
   {
-    label: "Level change",
-    title: "Level B, year 1 → Level A, year 2",
-    description:
-      "Changed both class and performance level, moving directly into lower secondary level A in year 2.",
-    icon: School,
+    id: "level-a",
+    from: "level-b",
+    name: "Level A, year 2",
+    x: 38.5,
+    y: 57,
+    lane: 2,
+    side: "start",
+    when: "Level change",
+    title: "Straight up to level A",
+    text: "Changed both class and performance level, moving directly into lower secondary level A in year 2.",
   },
   {
-    label: "Compulsory schooling completed",
-    title: "Lower secondary level A, year 3",
-    description:
-      "Continued at level A through year 3 and completed compulsory secondary school.",
-    icon: GraduationCap,
+    id: "level-a-3",
+    from: "level-a",
+    name: "Level A, year 3",
+    x: 49.5,
+    y: 45,
+    lane: 2,
+    side: "start",
+    when: "Compulsory schooling completed",
+    title: "Finishing at level A",
+    text: "Continued at level A through year 3 and completed compulsory secondary school.",
   },
   {
-    label: "Year 4, Semester 7/8",
+    id: "now",
+    from: "level-a-3",
+    name: "Software engineer",
+    x: 60.5,
+    y: 31,
+    lane: 3,
+    side: "now",
+    when: "Year 4, semester 7/8",
     title: "Software engineer",
-    description:
-      "I am now in Year 4, Semester 7/8 of my apprenticeship, building experience in application development.",
-    icon: BriefcaseBusiness,
-    current: true,
+    text: "I am in year 4 of my apprenticeship, building experience in application development. From here, the path splits.",
+  },
+  {
+    id: "police",
+    from: "now",
+    name: "Cantonal police",
+    x: 75,
+    y: 8,
+    lane: 4,
+    side: "start",
+    when: "Possible path",
+    title: "Join the cantonal police",
+    text: "Pursue a role with the cantonal police in Zürich, St. Gallen or Schaffhausen and build a career around responsibility and public service.",
+  },
+  {
+    id: "unit",
+    from: "police",
+    name: "Special unit",
+    x: 97.5,
+    y: 8,
+    lane: 4,
+    side: "end",
+    when: "Possible continuation",
+    title: "Swiss police special unit",
+    text: "A later specialization I could pursue after gaining operational experience in cantonal policing and meeting the unit’s selection requirements.",
+  },
+  {
+    id: "it",
+    from: "now",
+    name: "Continue in IT",
+    x: 97.5,
+    y: 31,
+    lane: 3,
+    side: "end",
+    when: "Possible path",
+    title: "Continue in IT",
+    text: "Remain in application development, deepen my engineering skills and keep growing through more demanding software projects.",
+  },
+  {
+    id: "academic",
+    from: "now",
+    name: "Academic route",
+    x: 97.5,
+    y: 60,
+    lane: 2,
+    side: "end",
+    closed: true,
+    when: "Earlier plan",
+    title: "The academic route",
+    steps: [
+      "Entrance exam, 1 year",
+      "University",
+      "Bachelor’s degree",
+      "Master’s degree",
+      "Possible doctorate",
+    ],
   },
 ];
 
-const academicSteps = [
-  {
-    title: "University entrance exam",
-    detail: "1 year · Vocational-to-university bridge",
-  },
-  { title: "University" },
-  { title: "Bachelor’s degree" },
-  { title: "Master’s degree" },
-  { title: "Possible doctorate" },
-];
+const start = "now";
+// The academic route's steps before its last, as beads on its line.
+const beads = [79.5, 84, 88.5, 93];
+const lines = stops.filter((stop) => stop.from);
 ---
 
 <section
@@ -80,7 +169,7 @@ const academicSteps = [
   class="roadmap relative z-[1] px-5 py-24 sm:px-8 lg:px-12"
 >
   <div class="mx-auto max-w-7xl">
-    <div data-scroll-reveal="heading" class="mb-10 flex items-center gap-5">
+    <div data-scroll-reveal="heading" class="mb-8 flex items-center gap-5">
       <h2
         id="roadmap-heading"
         class="shrink-0 text-lg font-semibold text-black/76 dark:text-white/76"
@@ -90,636 +179,764 @@ const academicSteps = [
       <div class="h-px flex-1 bg-black/10 dark:bg-white/12"></div>
     </div>
 
-    <ol class="roadmap-history" aria-label="Career history">
+    <div class="roadmap-map" data-roadmap-map>
+      <svg class="roadmap-lines" aria-hidden="true">
+        {
+          lines.map((stop) => (
+            <path
+              data-rail={stop.id}
+              class:list={["roadmap-rail", stop.closed && "is-closed"]}
+            />
+          ))
+        }
+        {
+          lines.map((stop) => (
+            <path
+              data-ride={stop.id}
+              class:list={["roadmap-ride", stop.id === "unit" && "is-unit"]}
+            />
+          ))
+        }
+      </svg>
       {
-        milestones.map((milestone, index) => {
-          const Icon = milestone.icon;
+        beads.map((x) => (
+          <span class="roadmap-bead" style={`--x:${x}`} aria-hidden="true" />
+        ))
+      }
 
-          return (
+      <ol class="roadmap-stops">
+        {
+          stops.map((stop) => (
             <li
-              class:list={["roadmap-stop", milestone.current && "is-current"]}
-              data-roadmap-item
+              data-stop={stop.id}
+              data-from={stop.from}
+              class:list={[
+                "roadmap-stop",
+                `is-${stop.side}`,
+                stop.closed && "is-closed",
+                stop.id === "unit" && "is-unit",
+              ]}
+              style={`--x:${stop.x};--y:${stop.y};--lane:${stop.lane}`}
             >
-              <span class="roadmap-node" aria-hidden="true">
-                <Icon className="h-[1.125rem] w-[1.125rem]" />
-              </span>
-              {index < milestones.length - 1 && (
-                <span class="roadmap-line" aria-hidden="true" />
-              )}
-              <div class="roadmap-stop-body">
-                <p class="roadmap-label">
-                  {milestone.label}
-                  {milestone.current && (
-                    <span class="roadmap-now">
-                      <span class="roadmap-now-dot" aria-hidden="true" />
-                      Current
-                    </span>
-                  )}
-                </p>
-                <h3 class="roadmap-stop-title">{milestone.title}</h3>
-                <p class="roadmap-stop-text">{milestone.description}</p>
+              <button
+                type="button"
+                class="roadmap-button"
+                aria-expanded={stop.id === start ? "true" : "false"}
+                aria-controls={`roadmap-${stop.id}`}
+              >
+                <span class="roadmap-dot" aria-hidden="true">
+                  <i />
+                </span>
+                <span class="roadmap-name">
+                  {stop.id === start && <span class="roadmap-now">Now</span>}
+                  {stop.name}
+                </span>
+              </button>
+              <div class="roadmap-story" id={`roadmap-${stop.id}`}>
+                <p class="roadmap-when">{stop.when}</p>
+                <h3 class="roadmap-title">{stop.title}</h3>
+                {stop.text && <p class="roadmap-text">{stop.text}</p>}
+                {stop.steps && (
+                  <ol class="roadmap-steps">
+                    {stop.steps.map((step) => (
+                      <li>{step}</li>
+                    ))}
+                  </ol>
+                )}
               </div>
             </li>
-          );
-        })
-      }
-    </ol>
+          ))
+        }
+      </ol>
 
-    <div class="roadmap-next">
-      <header class="roadmap-next-header" data-roadmap-item>
-        <h3 class="roadmap-next-title">Where the path could lead</h3>
-        <p class="roadmap-next-intro">
-          Two directions I am considering now, alongside the academic route I
-          had planned before.
-        </p>
-      </header>
-
-      <div class="roadmap-fork" aria-hidden="true" data-roadmap-item>
-        <span class="roadmap-fork-stem"></span>
-        <span class="roadmap-fork-branch roadmap-fork-branch-left"></span>
-        <span class="roadmap-fork-branch roadmap-fork-branch-right"></span>
-      </div>
-
-      <div class="roadmap-paths">
-        <div class="roadmap-path" data-roadmap-item>
-          <div class="roadmap-step">
-            <span class="roadmap-node" aria-hidden="true">
-              <ShieldCheck className="h-[1.125rem] w-[1.125rem]" />
-            </span>
-            <span class="roadmap-step-line" aria-hidden="true"></span>
-            <div class="roadmap-step-body">
-              <p class="roadmap-label">Possible path</p>
-              <h4 class="roadmap-step-title">Join the cantonal police</h4>
-              <p class="roadmap-step-text">
-                Pursue a role with the cantonal police in Zürich, St. Gallen
-                or Schaffhausen and build a career around responsibility and
-                public service.
-              </p>
-            </div>
-          </div>
-          <div class="roadmap-step">
-            <span class="roadmap-node roadmap-node-unit" aria-hidden="true">
-              <Crosshair className="h-[1.125rem] w-[1.125rem]" />
-            </span>
-            <div class="roadmap-step-body">
-              <p class="roadmap-label">Possible continuation</p>
-              <h5 class="roadmap-step-title roadmap-step-title-small">
-                Swiss police special unit
-              </h5>
-              <p class="roadmap-step-text">
-                A later specialization I could pursue after gaining operational
-                experience in cantonal policing and meeting the unit's
-                selection requirements.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div class="roadmap-path" data-roadmap-item>
-          <div class="roadmap-step">
-            <span class="roadmap-node" aria-hidden="true">
-              <Code2 className="h-[1.125rem] w-[1.125rem]" />
-            </span>
-            <div class="roadmap-step-body">
-              <p class="roadmap-label">Possible path</p>
-              <h4 class="roadmap-step-title">Continue in IT</h4>
-              <p class="roadmap-step-text">
-                Remain in application development, deepen my engineering
-                skills and keep growing through more demanding software
-                projects.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div class="roadmap-path roadmap-path-earlier" data-roadmap-item>
-          <div class="roadmap-step">
-            <span class="roadmap-node roadmap-node-dashed" aria-hidden="true">
-              <GraduationCap className="h-[1.125rem] w-[1.125rem]" />
-            </span>
-            <div class="roadmap-step-body">
-              <p class="roadmap-label">Earlier plan</p>
-              <h4 class="roadmap-step-title">The academic route</h4>
-              <ol class="roadmap-academic" aria-label="Earlier academic route">
-                {
-                  academicSteps.map((step) => (
-                    <li class="roadmap-academic-step">
-                      <p class="roadmap-academic-title">{step.title}</p>
-                      {step.detail && (
-                        <p class="roadmap-academic-detail">{step.detail}</p>
-                      )}
-                    </li>
-                  ))
-                }
-              </ol>
-            </div>
-          </div>
-        </div>
+      <div class="roadmap-walk">
+        <button type="button" data-roadmap-walk="-1" aria-label="Previous stop">
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button type="button" data-roadmap-walk="1" aria-label="Next stop">
+          <ArrowRight className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
     </div>
   </div>
 </section>
 
+<!-- Without JavaScript nothing can be chosen, so every story is shown. -->
+<noscript>
+  <style is:inline>
+    .roadmap .roadmap-map .roadmap-stops,
+    .roadmap .roadmap-map .roadmap-stop {
+      display: block;
+    }
+    .roadmap .roadmap-map .roadmap-story {
+      display: block;
+      margin-bottom: 2rem;
+      opacity: 1;
+      visibility: visible;
+    }
+    .roadmap .roadmap-map .roadmap-button,
+    .roadmap .roadmap-map .roadmap-bead,
+    .roadmap .roadmap-map .roadmap-walk {
+      display: none;
+    }
+  </style>
+</noscript>
+
 <style>
   .roadmap {
     --ink: #0d0d0d;
     --muted: rgb(0 0 0 / 62%);
-    --faint: rgb(0 0 0 / 52%);
-    --line: rgb(15 23 42 / 40%);
-    --dash: rgb(0 0 0 / 30%);
-    --node: #fff;
-    --node-size: 2.5rem;
-    --gap: 1.5rem;
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --rail: #c9ccd1;
+    --on-ink: #fff;
+    --unit: #da291c;
+    --live: #16a34a;
+    --map-height: 21rem;
   }
 
   :global(html.dark) .roadmap {
     --ink: #fff;
     --muted: rgb(255 255 255 / 64%);
-    --faint: rgb(255 255 255 / 52%);
-    --line: rgb(255 255 255 / 36%);
-    --dash: rgb(255 255 255 / 32%);
-    --node: #050505;
+    --rail: #3f4247;
+    --on-ink: #000;
+    --unit: #f0483b;
+    --live: #4ade80;
   }
 
-  /* A stop on the line: an icon in a ring, and what happened there. */
-  .roadmap-node {
+  .roadmap-map {
     position: relative;
-    display: flex;
-    width: var(--node-size);
-    height: var(--node-size);
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    border: 1.5px solid var(--line);
-    border-radius: 9999px;
-    background: var(--node);
-    color: var(--ink);
   }
 
-  .roadmap-node-dashed {
-    border-style: dashed;
-    border-color: var(--dash);
-    color: var(--muted);
+  .roadmap-lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
   }
 
-  .roadmap-node-unit {
-    border-color: #da291c;
-    color: #da291c;
+  .roadmap-lines path {
+    fill: none;
+    stroke-width: 4;
+    stroke-linejoin: round;
   }
 
-  .roadmap-label {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 0.75rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--faint);
+  .roadmap-rail {
+    stroke: var(--rail);
   }
 
-  /* The history: a column down a spine on phones, a line across from 640px. */
-  .roadmap-history {
-    display: grid;
-    gap: 1.75rem;
+  .roadmap-lines .roadmap-rail.is-closed {
+    stroke-width: 3;
+    stroke-dasharray: 5 5;
+  }
+
+  /* The dark line shows how far you have come. The script sets its length,
+     and when each stretch of it starts to move. */
+  .roadmap-ride {
+    stroke: var(--ink);
+    transition: stroke-dashoffset var(--time, 0ms) linear var(--wait, 0ms);
+  }
+
+  .roadmap-ride.is-unit {
+    stroke: var(--unit);
+  }
+
+  .roadmap-stops {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .roadmap-stop,
-  .roadmap-step {
-    position: relative;
-    display: grid;
-    grid-template-columns: var(--node-size) minmax(0, 1fr);
-    column-gap: 1rem;
-    align-items: start;
-  }
-
-  /* The stretch of line from one stop to the next. */
-  .roadmap-line,
-  .roadmap-step-line {
-    position: absolute;
-    top: calc(var(--node-size) + 0.5rem);
-    bottom: -1.25rem;
-    left: calc(var(--node-size) / 2 - 0.75px);
-    width: 1.5px;
-    border-radius: 1px;
-    background: var(--line);
-    transform-origin: top left;
-  }
-
-  .roadmap-stop-body,
-  .roadmap-step-body {
-    min-width: 0;
-    padding-top: 0.5rem;
-  }
-
-  .roadmap-stop-title,
-  .roadmap-step-title {
-    margin-top: 0.375rem;
-    font-size: 1.125rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-    color: var(--ink);
-    text-wrap: balance;
-  }
-
-  .roadmap-stop-text,
-  .roadmap-step-text {
-    max-width: 34rem;
-    margin-top: 0.5rem;
-    font-size: 0.9375rem;
-    line-height: 1.6;
+  .roadmap-button {
     color: var(--muted);
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Where I am now: the one filled stop on the line. */
-  .roadmap-stop.is-current .roadmap-node {
+  .roadmap-dot {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+  }
+
+  .roadmap-dot i {
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 3px solid var(--rail);
+    border-radius: 50%;
+    transition:
+      border-color 160ms var(--wait, 0ms),
+      background-color 160ms,
+      scale 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .roadmap-stop.is-now .roadmap-dot i {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .roadmap-stop.is-closed .roadmap-dot i {
+    border-style: dashed;
+    border-width: 2.5px;
+  }
+
+  .roadmap-stop.is-reached .roadmap-dot i {
+    border-color: var(--ink);
+  }
+
+  .roadmap-button:hover .roadmap-dot i {
+    scale: 1.2;
+  }
+
+  .roadmap-button[aria-expanded="true"] .roadmap-dot i {
+    border-style: solid;
     border-color: var(--ink);
     background: var(--ink);
-    color: var(--node);
   }
 
-  /* A soft ring that breathes around it. Only its opacity moves: a ring that
-     grows would keep the main thread busy on every frame, wherever on the
-     page the visitor is (see .hero-wave in global.css). */
-  .roadmap-stop.is-current .roadmap-node::after {
-    position: absolute;
-    inset: -0.5rem;
-    border: 1.5px solid var(--ink);
-    border-radius: inherit;
-    content: "";
-    opacity: 0;
-    animation: roadmap-pulse 2.8s ease-in-out 1.2s infinite;
+  .roadmap-button:focus-visible {
+    outline: none;
   }
 
-  @keyframes roadmap-pulse {
-    50% {
-      opacity: 0.4;
-    }
+  .roadmap-button:focus-visible .roadmap-dot i {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+  }
+
+  .roadmap-stop.is-unit.is-reached .roadmap-dot i {
+    border-color: var(--unit);
+  }
+
+  .is-unit .roadmap-button[aria-expanded="true"] .roadmap-dot i {
+    border-color: var(--unit);
+    background: var(--unit);
+  }
+
+  .roadmap-name {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    transition: color 160ms;
+  }
+
+  .roadmap-stop.is-reached .roadmap-name,
+  .roadmap-button:hover .roadmap-name {
+    color: var(--ink);
   }
 
   .roadmap-now {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
-    font-weight: 700;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
     color: var(--ink);
   }
 
-  .roadmap-now-dot {
-    width: 0.45rem;
-    height: 0.45rem;
-    border-radius: 9999px;
-    background: #16a34a;
+  .roadmap-now::before {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--live);
+    content: "";
   }
 
-  :global(html.dark) .roadmap-now-dot {
-    background: #4ade80;
+  .roadmap-when {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--muted);
   }
 
-  /* The fork */
-  .roadmap-next {
-    margin-top: 4.5rem;
-  }
-
-  .roadmap-next-title {
-    font-size: clamp(1.5rem, 3vw, 1.875rem);
+  .roadmap-title {
+    margin-top: 0.25rem;
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
     font-weight: 900;
-    letter-spacing: -0.025em;
-    line-height: 1.15;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
     color: var(--ink);
   }
 
-  .roadmap-next-intro {
-    max-width: 34rem;
-    margin-top: 0.625rem;
-    font-size: 0.9375rem;
+  .roadmap-text,
+  .roadmap-steps {
+    max-width: 36rem;
+    margin-top: 0.75rem;
     line-height: 1.6;
     color: var(--muted);
   }
 
-  .roadmap-fork {
-    display: none;
-  }
-
-  .roadmap-paths {
-    display: grid;
-    gap: 2rem;
-    margin-top: 2rem;
-  }
-
-  .roadmap-path {
-    display: grid;
-    gap: 1.75rem;
-    min-width: 0;
-    align-content: start;
-  }
-
-  .roadmap-step-title-small {
-    font-size: 1rem;
-  }
-
-  .roadmap-path-earlier .roadmap-step-title {
-    color: var(--muted);
-  }
-
-  /* The earlier plan runs on down its own dashed line. */
-  .roadmap-academic {
-    display: grid;
-    gap: 0.75rem;
-    margin: 0.875rem 0 0;
-    padding: 0.125rem 0 0.125rem 1rem;
-    border-left: 1.5px dashed var(--dash);
+  .roadmap-steps {
+    display: flex;
+    max-width: none;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    counter-reset: step;
     list-style: none;
   }
 
-  .roadmap-academic-title {
-    font-size: 0.9375rem;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--muted);
+  .roadmap-steps li {
+    counter-increment: step;
   }
 
-  .roadmap-academic-detail {
-    margin-top: 0.125rem;
-    font-size: 0.8125rem;
-    line-height: 1.4;
-    color: var(--faint);
+  .roadmap-steps li::before {
+    margin-right: 0.4rem;
+    font-weight: 700;
+    color: var(--ink);
+    content: counter(step);
   }
 
-  @media (min-width: 640px) {
-    /* Three stops to a row, each with the line running on to the next. */
-    .roadmap-history {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 2.5rem var(--gap);
+  @keyframes roadmap-show {
+    from {
+      opacity: 0;
     }
+  }
 
+  @media (max-width: 47.99rem) {
     .roadmap-stop {
+      display: grid;
+      grid-template-columns: 6.25rem minmax(0, 1fr);
+    }
+
+    .roadmap-button {
+      display: grid;
+      min-height: 3.25rem;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+      text-align: left;
+    }
+
+    .roadmap-dot {
+      width: 1.5rem;
+      height: 1.5rem;
+      margin-left: calc(var(--lane) * 1rem);
+    }
+
+    .roadmap-story {
+      display: none;
+      grid-column: 2;
+      padding-bottom: 1rem;
+    }
+
+    .roadmap-button[aria-expanded="true"] + .roadmap-story {
       display: block;
+      animation: roadmap-show 260ms ease;
     }
 
-    .roadmap-line {
-      top: calc(var(--node-size) / 2 - 0.75px);
-      right: calc(0.5rem - var(--gap));
-      bottom: auto;
-      left: calc(var(--node-size) + 0.5rem);
-      width: auto;
-      height: 1.5px;
-    }
-
-    /* The line stops at the end of a row and picks up again on the next. */
-    .roadmap-stop:nth-child(3n) .roadmap-line {
+    /* The stop's name is right above, so the title would only repeat it. */
+    .roadmap-title,
+    .roadmap-bead,
+    .roadmap-walk {
       display: none;
     }
 
-    .roadmap-stop-body {
-      padding-top: 1.125rem;
+    .roadmap-text,
+    .roadmap-steps {
+      margin-top: 0.375rem;
+      font-size: 0.9375rem;
+    }
+
+    .roadmap-steps {
+      display: grid;
     }
   }
 
-  @media (min-width: 1024px) {
-    /* The fork is a tree: the paths hang centred under its branches. */
-    .roadmap-next-header {
-      text-align: center;
+  @media (min-width: 48rem) {
+    /* The map on top, and below it one cell that all stories share, so the
+       section keeps its height whichever is showing. */
+    .roadmap-stops {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: var(--map-height) auto;
+      row-gap: 1.75rem;
     }
 
-    .roadmap-next-intro {
-      margin-inline: auto;
-      text-wrap: balance;
+    .roadmap-stop {
+      display: contents;
     }
 
-    .roadmap-fork {
-      position: relative;
-      display: block;
-      height: 3.75rem;
-      margin-top: 1.25rem;
-    }
-
-    /* Straight on is staying in IT; the other two paths branch off. */
-    .roadmap-fork-stem {
+    .roadmap-button {
       position: absolute;
-      top: 0;
-      bottom: 0;
-      left: calc(50% - 0.75px);
-      width: 1.5px;
-      background: var(--line);
-      transform-origin: top;
-    }
-
-    .roadmap-fork-branch {
-      position: absolute;
-      top: 45%;
-      bottom: 0;
-      border-top: 1.5px solid var(--line);
-    }
-
-    .roadmap-fork-branch-left {
-      right: 50%;
-      left: calc(100% / 6 - 0.75px);
-      border-left: 1.5px solid var(--line);
-      border-top-left-radius: 0.875rem;
-    }
-
-    .roadmap-fork-branch-right {
-      right: calc(100% / 6 - 0.75px);
-      left: 50%;
-      border-top-style: dashed;
-      border-top-color: var(--dash);
-      border-right: 1.5px dashed var(--dash);
-      border-top-right-radius: 0.875rem;
-    }
-
-    .roadmap-paths {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0;
-      margin-top: 0.5rem;
-    }
-
-    .roadmap-path {
-      gap: 0;
-      padding-inline: 1.5rem;
-    }
-
-    .roadmap-step {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      top: calc(var(--y) / 100 * var(--map-height));
+      left: calc(var(--x) * 1%);
+      display: grid;
+      width: max-content;
+      min-width: 6.5rem;
+      justify-items: center;
       text-align: center;
+      translate: -50% -1.375rem;
     }
 
-    .roadmap-step-body {
+    .roadmap-dot {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .roadmap-name {
+      margin-top: -0.25rem;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .is-start .roadmap-button {
+      justify-items: start;
+      translate: -1.375rem -1.375rem;
+    }
+
+    .is-start .roadmap-name {
+      padding-left: 0.8125rem;
+    }
+
+    .is-end .roadmap-button {
+      justify-items: end;
+      translate: calc(-100% + 1.375rem) -1.375rem;
+    }
+
+    .is-end .roadmap-name {
+      padding-right: 0.8125rem;
+    }
+
+    .is-above .roadmap-button {
+      translate: -50% calc(-100% + 1.375rem);
+    }
+
+    .is-now .roadmap-button {
+      justify-items: end;
+      translate: calc(-100% + 1.375rem) calc(-100% + 1.375rem);
+    }
+
+    :is(.is-above, .is-now) .roadmap-dot {
       order: 1;
-      padding-top: 1rem;
     }
 
-    .roadmap-step .roadmap-label {
-      justify-content: center;
+    :is(.is-above, .is-now) .roadmap-name {
+      margin: 0 0 -0.375rem;
     }
 
-    .roadmap-step-text {
-      max-width: 21rem;
-      text-wrap: balance;
+    .is-now .roadmap-name {
+      padding-right: 0.625rem;
+      font-size: 0.9375rem;
     }
 
-    /* The line on to the next stop sits under the text instead of beside it. */
-    .roadmap-step-line {
-      position: static;
-      order: 2;
-      height: 1.75rem;
-      margin-block: 0.875rem 0.5rem;
-      background: linear-gradient(180deg, var(--line), #da291c);
+    .roadmap-button[aria-expanded="true"] .roadmap-name {
+      font-weight: 700;
     }
 
-    .roadmap-academic {
-      gap: 0;
-      margin-top: 0;
-      padding: 0;
-      border-left: 0;
+    .roadmap-now {
+      justify-content: flex-end;
     }
 
-    .roadmap-academic-step::before {
-      display: block;
-      width: 0;
-      height: 1rem;
-      margin: 0.5rem auto;
-      border-left: 1.5px dashed var(--dash);
-      content: "";
+    .roadmap-bead {
+      position: absolute;
+      top: calc(0.6 * var(--map-height));
+      left: calc(var(--x) * 1%);
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--rail);
+      transition: background-color 160ms;
+      translate: -50% -50%;
+    }
+
+    .roadmap-map[data-at="academic"] .roadmap-bead {
+      background: var(--ink);
+    }
+
+    .roadmap-story {
+      padding-right: 8rem;
+      grid-area: 2 / 1;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .roadmap-button[aria-expanded="true"] + .roadmap-story {
+      opacity: 1;
+      transition: opacity 260ms ease;
+      visibility: visible;
+    }
+
+    .roadmap-walk {
+      position: absolute;
+      top: calc(var(--map-height) + 1.75rem);
+      right: 0;
+      display: flex;
+      gap: 0.25rem;
+      color: var(--ink);
+    }
+
+    .roadmap-walk button {
+      display: grid;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 50%;
+      place-items: center;
+      transition: background-color 160ms;
+    }
+
+    .roadmap-walk button:focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 2px;
+    }
+
+    .roadmap-walk button:disabled {
+      opacity: 0.25;
+    }
+
+    .roadmap-walk button:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--ink) 8%, transparent);
     }
   }
 
-  @media (min-width: 1280px) {
-    /* The whole history on one line. */
-    .roadmap-history {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+  @media (min-width: 64rem) {
+    .roadmap {
+      --map-height: 23rem;
     }
 
-    .roadmap-stop:nth-child(3n) .roadmap-line {
-      display: block;
-    }
-
-    /* Room for two lines of label, so the titles all start level. */
-    .roadmap-stop .roadmap-label {
-      min-height: 2.7em;
-      align-content: flex-end;
-    }
-
-    .roadmap-stop-title {
-      font-size: 1.0625rem;
-    }
-
-    .roadmap-stop-text {
+    .roadmap-name {
       font-size: 0.875rem;
     }
-  }
 
-  /* The reveal. The script arms it, so nothing is hidden if it never runs.
-     Only opacity, transform and clip-path move, so nothing is laid out again. */
-  .roadmap.is-armed [data-roadmap-item] {
-    --at: var(--roadmap-delay, 0ms);
-  }
-
-  .roadmap.is-armed .roadmap-stop .roadmap-node,
-  .roadmap.is-armed .roadmap-stop-body,
-  .roadmap.is-armed .roadmap-line,
-  .roadmap.is-armed .roadmap-next-header,
-  .roadmap.is-armed .roadmap-path,
-  .roadmap.is-armed .roadmap-fork-stem,
-  .roadmap.is-armed .roadmap-fork-branch {
-    transition:
-      opacity 600ms ease var(--at),
-      transform 700ms var(--ease) var(--at),
-      clip-path 600ms var(--ease) var(--at);
-  }
-
-  .roadmap.is-armed .roadmap-stop:not(.is-in) .roadmap-node {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-
-  .roadmap.is-armed .roadmap-stop:not(.is-in) .roadmap-stop-body,
-  .roadmap.is-armed .roadmap-next-header:not(.is-in),
-  .roadmap.is-armed .roadmap-path:not(.is-in) {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-
-  .roadmap.is-armed .roadmap-stop:not(.is-in) .roadmap-line {
-    transform: scaleY(0);
-  }
-
-  .roadmap.is-armed .roadmap-stop.is-in .roadmap-stop-body {
-    transition-delay: calc(var(--at) + 80ms);
-  }
-
-  .roadmap.is-armed .roadmap-stop.is-in .roadmap-line {
-    transition-delay: calc(var(--at) + 180ms);
-  }
-
-  @media (min-width: 640px) {
-    .roadmap.is-armed .roadmap-stop:not(.is-in) .roadmap-line {
-      transform: scaleX(0);
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .roadmap.is-armed .roadmap-fork-branch {
-      clip-path: inset(0);
-    }
-
-    .roadmap.is-armed .roadmap-fork:not(.is-in) .roadmap-fork-stem {
-      transform: scaleY(0);
-    }
-
-    .roadmap.is-armed .roadmap-fork:not(.is-in) .roadmap-fork-branch-left {
-      clip-path: inset(0 0 0 100%);
-    }
-
-    .roadmap.is-armed .roadmap-fork:not(.is-in) .roadmap-fork-branch-right {
-      clip-path: inset(0 100% 0 0);
-    }
-
-    .roadmap.is-armed .roadmap-fork.is-in .roadmap-fork-branch {
-      transition-delay: calc(var(--at) + 260ms);
+    .is-now .roadmap-name {
+      font-size: 1rem;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .roadmap-stop.is-current .roadmap-node::after {
+    .roadmap-ride,
+    .roadmap-dot i,
+    .roadmap-name,
+    .roadmap-bead,
+    .roadmap-button[aria-expanded="true"] + .roadmap-story {
       animation: none;
+      transition: none;
     }
   }
 </style>
 
 <script>
-  const roadmap = document.querySelector<HTMLElement>("[data-roadmap]");
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)",
-  ).matches;
+  type Stop = {
+    id: string;
+    from: string | undefined;
+    element: HTMLElement;
+    button: HTMLButtonElement;
+    dot: HTMLElement;
+    rail: SVGPathElement | null;
+    ride: SVGPathElement | null;
+    length: number;
+  };
+  type Point = { x: number; y: number; radius: number };
 
-  if (roadmap && !reduceMotion && "IntersectionObserver" in window) {
-    const items = roadmap.querySelectorAll<HTMLElement>("[data-roadmap-item]");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Parts that come into view together follow one another in order,
-        // so the line reads as being drawn rather than appearing at once.
-        let order = 0;
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const item = entry.target as HTMLElement;
-          item.style.setProperty("--roadmap-delay", `${order * 90}ms`);
-          item.classList.add("is-in");
-          observer.unobserve(item);
-          order += 1;
-        }
+  const wideLayout = window.matchMedia("(min-width: 48rem)");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // How fast the dark line moves, in pixels per millisecond: slowly the
+  // first time it is seen, quicker when it answers a click.
+  const firstSpeed = 0.7;
+  const speed = 1.4;
+  // Space between a dot and the line, and how soft the line's corners are.
+  const gap = 4;
+  const corner = 9;
+
+  // Straight runs joined by a slope. `u` is the direction of travel, which is
+  // across on the wide map and down on the narrow one. Where the line splits,
+  // the slope comes `early`, so the paths part right away.
+  const drawLine = (a: Point, b: Point, wide: boolean, early: boolean) => {
+    const at = (u: number, v: number) =>
+      wide ? `${u.toFixed(1)} ${v.toFixed(1)}` : `${v.toFixed(1)} ${u.toFixed(1)}`;
+    const [aU, aV, bU, bV] = wide
+      ? [a.x, a.y, b.x, b.y]
+      : [a.y, a.x, b.y, b.x];
+    const from = aU + a.radius + gap;
+    const to = bU - b.radius - gap;
+    const rise = bV - aV;
+    if (Math.abs(rise) < 1) return `M${at(from, aV)}L${at(to, bV)}`;
+
+    const round = Math.min(corner, (to - from) / 6);
+    const run = Math.min(Math.abs(rise), to - from - round * 2);
+    const slopeStart = early ? from + round : (from + to - run) / 2;
+    const slopeEnd = slopeStart + run;
+    const cut = round * 0.7;
+    const cutRise = (cut * rise) / run;
+
+    return [
+      `M${at(from, aV)}L${at(slopeStart - round, aV)}`,
+      `Q${at(slopeStart, aV)} ${at(slopeStart + cut, aV + cutRise)}`,
+      `L${at(slopeEnd - cut, bV - cutRise)}`,
+      `Q${at(slopeEnd, bV)} ${at(slopeEnd + round, bV)}L${at(to, bV)}`,
+    ].join("");
+  };
+
+  function startRoadmap(roadmap: HTMLElement, map: HTMLElement) {
+    const stops = Array.from(
+      map.querySelectorAll<HTMLElement>("[data-stop]"),
+      (element): Stop => {
+        const id = element.dataset.stop ?? "";
+        return {
+          id,
+          from: element.dataset.from,
+          element,
+          button: element.querySelector("button") as HTMLButtonElement,
+          dot: element.querySelector(".roadmap-dot i") as HTMLElement,
+          rail: map.querySelector(`[data-rail="${id}"]`),
+          ride: map.querySelector(`[data-ride="${id}"]`),
+          length: 0,
+        };
       },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.2 },
+    );
+    const byId = new Map(stops.map((stop) => [stop.id, stop]));
+    const walkButtons = map.querySelectorAll<HTMLButtonElement>(
+      "[data-roadmap-walk]",
     );
 
-    roadmap.classList.add("is-armed");
-    for (const item of items) observer.observe(item);
+    let current = stops.find(
+      (stop) => stop.button.getAttribute("aria-expanded") === "true",
+    ) as Stop;
+    let reached = new Set<Stop>();
+    let seen = false;
+
+    const layOut = () => {
+      const box = map.getBoundingClientRect();
+      const wide = wideLayout.matches;
+      const points = new Map(
+        stops.map((stop) => {
+          const dot = stop.dot.getBoundingClientRect();
+          return [
+            stop.id,
+            {
+              x: dot.left + dot.width / 2 - box.left,
+              y: dot.top + dot.height / 2 - box.top,
+              radius: stop.dot.offsetWidth / 2,
+            },
+          ];
+        }),
+      );
+
+      for (const stop of stops) {
+        const { rail, ride } = stop;
+        const from = points.get(stop.from ?? "");
+        const to = points.get(stop.id);
+        if (!rail || !ride || !from || !to) continue;
+
+        const line = drawLine(from, to, wide, stop.from === "now");
+        // Leave a line that hasn't changed alone: it may be moving.
+        if (rail.getAttribute("d") === line) continue;
+
+        rail.setAttribute("d", line);
+        ride.setAttribute("d", line);
+        stop.length = ride.getTotalLength();
+        ride.style.transition = "none";
+        ride.style.strokeDasharray = `${stop.length} ${stop.length + 1}`;
+        ride.style.strokeDashoffset = reached.has(stop)
+          ? "0"
+          : String(stop.length);
+        ride.getBoundingClientRect();
+        ride.style.transition = "";
+      }
+    };
+
+    // Runs the dark line on to a stop, or back, one stretch after the other.
+    const rideTo = (target: Stop, pixelsPerMs: number) => {
+      const route = new Set<Stop>();
+      for (
+        let stop: Stop | undefined = target;
+        stop;
+        stop = byId.get(stop.from ?? "")
+      ) {
+        route.add(stop);
+      }
+
+      let wait = 0;
+      const move = (stop: Stop, on: boolean) => {
+        const time = reducedMotion.matches ? 0 : stop.length / pixelsPerMs;
+        stop.ride?.style.setProperty("--time", `${time}ms`);
+        stop.ride?.style.setProperty("--wait", `${wait}ms`);
+        if (stop.ride) {
+          stop.ride.style.strokeDashoffset = on ? "0" : String(stop.length);
+        }
+        stop.element.style.setProperty(
+          "--wait",
+          `${on ? wait + time * 0.9 : wait}ms`,
+        );
+        stop.element.classList.toggle("is-reached", on);
+        wait += time;
+      };
+
+      for (const stop of stops.toReversed()) {
+        if (reached.has(stop) && !route.has(stop)) move(stop, false);
+      }
+      for (const stop of stops) {
+        if (route.has(stop) && !reached.has(stop)) move(stop, true);
+      }
+      reached = route;
+    };
+
+    const select = (stop: Stop) => {
+      const before = stop.button.getBoundingClientRect().top;
+      current = stop;
+      map.dataset.at = stop.id;
+      for (const other of stops) {
+        other.button.setAttribute("aria-expanded", String(other === stop));
+      }
+      for (const button of walkButtons) {
+        button.disabled = !stops[
+          stops.indexOf(stop) + Number(button.dataset.roadmapWalk)
+        ];
+      }
+
+      // On phones the last story closes as this one opens. Keep the stop
+      // under the finger when that moves it.
+      const moved = stop.button.getBoundingClientRect().top - before;
+      if (Math.abs(moved) > 1) {
+        window.scrollBy({ top: moved, behavior: "instant" });
+      }
+
+      layOut();
+      if (seen) rideTo(stop, speed);
+    };
+
+    const walk = (steps: number) => {
+      const next = stops[stops.indexOf(current) + steps];
+      if (next) select(next);
+      return next;
+    };
+
+    for (const stop of stops) {
+      stop.button.addEventListener("click", () => select(stop));
+      stop.button.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        event.preventDefault();
+        const next = walk(event.key === "ArrowRight" ? 1 : -1);
+        next?.button.focus({ preventScroll: true });
+      });
+    }
+    for (const button of walkButtons) {
+      button.addEventListener("click", () =>
+        walk(Number(button.dataset.roadmapWalk)),
+      );
+    }
+
+    new ResizeObserver(layOut).observe(map);
+
+    // The line sets off once, when the map is first seen.
+    const arrive = () => {
+      seen = true;
+      layOut();
+      rideTo(current, firstSpeed);
+    };
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry?.isIntersecting) return;
+          observer.disconnect();
+          arrive();
+        },
+        { rootMargin: "0px 0px -25% 0px" },
+      );
+      observer.observe(roadmap);
+    } else {
+      arrive();
+    }
   }
+
+  const roadmap = document.querySelector<HTMLElement>("[data-roadmap]");
+  const map = roadmap?.querySelector<HTMLElement>("[data-roadmap-map]");
+  if (roadmap && map) startRoadmap(roadmap, map);
 </script>
