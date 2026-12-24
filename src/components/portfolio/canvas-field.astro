@@ -1,0 +1,168 @@
+---
+// A decorative canvas: the particles rising through the hero, or the stars
+// behind the homepage. They are drawn in one shared worker where the browser
+// allows it, so the page's own thread stays free; otherwise the same code
+// (canvas-field-engines.ts) is loaded and draws them from here.
+//
+// `fade` makes the particles fainter towards the top or bottom. A CSS mask
+// would look the same, but the GPU has to apply one again on every frame.
+import type { FadeStop, FieldKind } from "./canvas-field";
+
+interface Props {
+  kind: FieldKind;
+  fade?: FadeStop[];
+  class?: string;
+}
+
+const { kind, fade, class: className } = Astro.props;
+---
+
+<canvas
+  data-canvas-field={kind}
+  data-fade={fade && JSON.stringify(fade)}
+  class={className}
+></canvas>
+
+<script>
+  import type {
+    CanvasField,
+    FieldConfig,
+    FieldKind,
+    FieldMessage,
+  } from "./canvas-field";
+
+  // Below this share of a canvas on screen, it stops animating.
+  const minVisibleRatio = 0.1;
+  // How long the worker gets to say it is ready before the page draws itself.
+  const workerTimeoutMs = 4000;
+  // The particles are soft, so they don't need every pixel of a sharp screen.
+  const maxDpr: Record<FieldKind, number> = { particles: 1.8, stars: 3 };
+
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  // Asks for a worker that can draw. Resolves with null if workers or
+  // off-screen canvases aren't available, or if the worker never reports.
+  const startWorker = () =>
+    new Promise<Worker | null>((resolve) => {
+      if (
+        typeof Worker === "undefined" ||
+        !("transferControlToOffscreen" in HTMLCanvasElement.prototype)
+      ) {
+        resolve(null);
+        return;
+      }
+
+      let worker: Worker;
+      try {
+        worker = new Worker(
+          new URL("./canvas-field-worker.ts", import.meta.url),
+          { type: "module" },
+        );
+      } catch {
+        resolve(null);
+        return;
+      }
+
+      const settle = (ready: boolean) => {
+        window.clearTimeout(timeout);
+        worker.removeEventListener("message", onMessage);
+        worker.removeEventListener("error", onError);
+        if (!ready) worker.terminate();
+        resolve(ready ? worker : null);
+      };
+      const onMessage = (event: MessageEvent<{ ready: boolean }>) =>
+        settle(event.data.ready === true);
+      const onError = () => settle(false);
+      const timeout = window.setTimeout(() => settle(false), workerTimeoutMs);
+
+      worker.addEventListener("message", onMessage);
+      worker.addEventListener("error", onError);
+    });
+
+  const createField = async (
+    canvas: HTMLCanvasElement,
+    kind: FieldKind,
+    worker: Worker | null,
+  ): Promise<CanvasField | null> => {
+    if (!worker) {
+      const { engines } = await import("./canvas-field-engines");
+      return engines[kind](canvas);
+    }
+
+    const offscreen = canvas.transferControlToOffscreen();
+    const send = (message: FieldMessage, transfer: Transferable[] = []) =>
+      worker.postMessage(message, transfer);
+
+    send({ kind, type: "canvas", canvas: offscreen }, [offscreen]);
+    return {
+      configure: (config) => send({ kind, type: "configure", config }),
+      start: () => send({ kind, type: "run", running: true }),
+      stop: () => send({ kind, type: "run", running: false }),
+      drawStill: () => send({ kind, type: "still" }),
+    };
+  };
+
+  async function startField(canvas: HTMLCanvasElement, worker: Worker | null) {
+    const kind = canvas.dataset.canvasField as FieldKind;
+    const field = await createField(canvas, kind, worker);
+    if (!field) return;
+
+    const fade = JSON.parse(canvas.dataset.fade ?? "[]");
+    const measure = (): FieldConfig => {
+      const rect = canvas.getBoundingClientRect();
+
+      return {
+        width: Math.max(1, Math.floor(rect.width)),
+        height: Math.max(1, Math.floor(rect.height)),
+        dpr: Math.min(window.devicePixelRatio || 1, maxDpr[kind]),
+        dark: document.documentElement.classList.contains("dark"),
+        fade,
+      };
+    };
+
+    // With reduced motion a field is redrawn only when its size or the theme
+    // changes, without moving it on.
+    const update = () => {
+      field.configure(measure());
+      if (prefersReducedMotion) field.drawStill();
+    };
+
+    update();
+    window.addEventListener("resize", update, { passive: true });
+    new MutationObserver(update).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    if (prefersReducedMotion) return;
+
+    // Only animate while a real part of the canvas is on screen, not the last
+    // sliver of it, and while the tab is showing.
+    let onScreen = false;
+    const run = () => {
+      if (onScreen && !document.hidden) field.start();
+      else field.stop();
+    };
+
+    document.addEventListener("visibilitychange", run);
+    new IntersectionObserver(
+      ([entry]) => {
+        onScreen = (entry?.intersectionRatio ?? 0) > minVisibleRatio;
+        run();
+      },
+      { threshold: [0, minVisibleRatio, minVisibleRatio * 2] },
+    ).observe(canvas);
+  }
+
+  // With reduced motion each field is drawn once and never animates, which
+  // isn't worth starting a worker for.
+  const worker = prefersReducedMotion ? null : await startWorker();
+
+  for (const canvas of document.querySelectorAll<HTMLCanvasElement>(
+    "[data-canvas-field]",
+  )) {
+    startField(canvas, worker);
+  }
+</script>

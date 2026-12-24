@@ -21,6 +21,7 @@ import broadsideLogoDark from "@/assets/projects/broadside-dark.svg";
 import regicideLogo from "@/assets/projects/regicide.svg";
 import regicideLogoDark from "@/assets/projects/regicide-dark.svg";
 import theGameLogo from "@/assets/projects/the-game.png";
+import CanvasField from "@/components/portfolio/canvas-field.astro";
 import CareerRoadmap from "@/components/portfolio/career-roadmap.astro";
 import HeroLogo from "@/components/portfolio/hero-logo.astro";
 import HeroLogoPreload from "@/components/portfolio/hero-logo-preload.astro";
@@ -30,7 +31,6 @@ import ProjectLogo from "@/components/portfolio/project-logo.astro";
 import ScrollReveal from "@/components/portfolio/scroll-reveal.astro";
 import ScrollSidebar from "@/components/portfolio/scroll-sidebar.astro";
 import StackOrbit from "@/components/portfolio/stack-orbit.astro";
-import VoidParticleField from "@/components/portfolio/void-particle-field.astro";
 import Layout from "@/layouts/layout.astro";
 
 const projects = [
@@ -134,7 +134,17 @@ const stack = [
 
       <section class="relative z-[1] flex min-h-[100svh] items-center overflow-hidden px-5 py-8 sm:px-8 lg:px-12">
         <div class="portfolio-void-bg absolute inset-0" />
-        <VoidParticleField
+        <CanvasField
+          kind="particles"
+          fade={[
+            [0, 0],
+            [0.12, 1],
+            [0.46, 1],
+            [0.62, 0.7],
+            [0.78, 0.34],
+            [0.91, 0.1],
+            [1, 0],
+          ]}
           class="void-particle-canvas pointer-events-none absolute bottom-0 left-1/2 h-[54vh] w-screen max-w-none -translate-x-1/2"
         />
         <div class="void-portal pointer-events-none absolute inset-x-0 bottom-0 h-[48vh]" />

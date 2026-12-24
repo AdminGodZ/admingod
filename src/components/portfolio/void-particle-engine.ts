@@ -1,21 +1,14 @@
 // The hero's rising particles. This file only knows about a canvas to draw
-// on, so the same code runs in a worker (void-particle-worker.ts) or, where
-// that isn't possible, on the page itself (void-particle-field.astro).
+// on, so the same code runs in a worker (canvas-field-worker.ts) or, where
+// that isn't possible, on the page itself (canvas-field.astro).
 
-export type FieldConfig = {
-  // Canvas size in CSS pixels, and the pixel ratio to draw it at.
-  width: number;
-  height: number;
-  dpr: number;
-  dark: boolean;
-};
-
-export type ParticleField = {
-  configure: (config: FieldConfig) => void;
-  start: () => void;
-  stop: () => void;
-  drawStill: () => void;
-};
+import type {
+  CanvasField,
+  FadeStop,
+  FieldCanvas,
+  FieldConfig,
+  FieldContext,
+} from "./canvas-field";
 
 type Particle = {
   x: number;
@@ -30,12 +23,10 @@ type Particle = {
 
 // A pre-drawn glowing dot, with how far its glow reaches past the dot.
 type Sprite = {
-  image: HTMLCanvasElement | OffscreenCanvas;
+  image: FieldCanvas;
   offset: number;
   extent: number;
 };
-
-type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 // Particle sizes run from 1px to 3.4px; each 0.4px step gets its own sprite.
 const minSize = 1;
@@ -59,6 +50,20 @@ const createCanvas = (size: number) => {
   canvas.height = size;
   return canvas;
 };
+
+// The opacity for every row of the canvas, read off the fade's stops.
+const createFadeRows = (stops: FadeStop[], height: number) =>
+  Float32Array.from({ length: height + 1 }, (_, row) => {
+    const at = row / height;
+    const next = stops.findIndex(([position]) => position >= at);
+    if (next === -1) return stops.at(-1)?.[1] ?? 1;
+
+    const [end, endOpacity] = stops[next];
+    if (next === 0) return endOpacity;
+    const [start, startOpacity] = stops[next - 1];
+    const share = (at - start) / (end - start);
+    return startOpacity + (endOpacity - startOpacity) * share;
+  });
 
 function sampleEdgeX(width: number) {
   if (Math.random() < 0.14) {
@@ -84,16 +89,15 @@ function resetParticle(particle: Particle, width: number, height: number) {
   particle.phase = Math.random() * Math.PI * 2;
 }
 
-export function createParticleField(
-  canvas: HTMLCanvasElement | OffscreenCanvas,
-): ParticleField | null {
-  const ctx = canvas.getContext("2d") as Context2D | null;
+export function createParticleField(canvas: FieldCanvas): CanvasField | null {
+  const ctx = canvas.getContext("2d") as FieldContext | null;
   if (!ctx) return null;
 
   let width = 0;
   let height = 0;
   let dpr = 0;
   let dark = false;
+  let fadeRows = new Float32Array();
   let particles: Particle[] = [];
   let sprites: Sprite[] = [];
   let raf = 0;
@@ -111,7 +115,7 @@ export function createParticleField(
       const core = size * dpr;
       const extent = Math.ceil(core + padding * 2);
       const image = createCanvas(extent);
-      const spriteCtx = image.getContext("2d") as Context2D | null;
+      const spriteCtx = image.getContext("2d") as FieldContext | null;
       if (spriteCtx) {
         spriteCtx.fillStyle = dark ? "rgb(226, 226, 226)" : "rgb(22, 22, 22)";
         spriteCtx.shadowBlur = blur;
@@ -140,6 +144,8 @@ export function createParticleField(
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    fadeRows = createFadeRows(config.fade, height);
 
     const count = clamp(Math.floor(width / 4.8), 220, 560);
     particles = Array.from({ length: count }, () => {
@@ -173,7 +179,8 @@ export function createParticleField(
 
       const rise = 1 - clamp(particle.y / height, 0, 1);
       const fade = clamp(1 - rise * 0.95, 0.06, 1);
-      const alpha = clamp(particle.alpha * fade * 1.08, 0, 1);
+      const row = clamp(Math.round(particle.y), 0, height);
+      const alpha = clamp(particle.alpha * fade * 1.08, 0, 1) * fadeRows[row];
       const sprite = sprites[particle.sprite];
       if (!sprite) continue;
       ctx.globalAlpha = dark ? alpha * 0.72 : alpha;

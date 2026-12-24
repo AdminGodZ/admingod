@@ -1,63 +1,7 @@
 ---
-const createSeededRandom = (seed: number) => {
-  let state = seed;
-
-  return () => {
-    state = (state * 48271) % 2147483647;
-    return state / 2147483647;
-  };
-};
-
-const random = createSeededRandom(24051998);
-const round = (value: number) => Number(value.toFixed(2));
-const starColumns = 20;
-const starRows = 10;
-
-const stars = Array.from({ length: starColumns * starRows }, (_, index) => {
-  const column = index % starColumns;
-  const row = Math.floor(index / starColumns);
-  const distributionRank = (index * 73) % (starColumns * starRows);
-  const duration = round(13 + random() * 10);
-
-  return {
-    x: round(((column + 0.15 + random() * 0.7) / starColumns) * 100),
-    y: round(((row + 0.15 + random() * 0.7) / starRows) * 100),
-    size: round(0.7 + random() * 1.2),
-    duration,
-    delay: round(-random() * duration),
-    lightBase: round(0.18 + random() * 0.2),
-    darkBase: round(0.34 + random() * 0.28),
-    lightPeak: round(0.58 + random() * 0.22),
-    darkPeak: round(0.8 + random() * 0.18),
-    twinkles: distributionRank < 64,
-    desktopOnly: distributionRank >= 120,
-    accent: (index * 31) % 17 < 3,
-  };
-});
-
-// There are 200 stars, so what each one carries in the page is kept short:
-// bare numbers under one-letter names, and the twinkle values only on the
-// stars that twinkle. x/y are percentages, s is pixels, l/d are the resting
-// opacity in the light and dark theme, lp/dp the peak, t/w the twinkle's
-// duration and delay.
-const short = (value: number) => String(value).replace(/^(-?)0\./, "$1.");
-
-const starStyle = (star: (typeof stars)[number]) =>
-  [
-    `--x:${short(star.x)}`,
-    `--y:${short(star.y)}`,
-    `--s:${short(star.size)}`,
-    `--l:${short(star.lightBase)}`,
-    `--d:${short(star.darkBase)}`,
-    ...(star.twinkles
-      ? [
-          `--lp:${short(star.lightPeak)}`,
-          `--dp:${short(star.darkPeak)}`,
-          `--t:${short(star.duration)}s`,
-          `--w:${short(star.delay)}s`,
-        ]
-      : []),
-  ].join(";");
+// The night sky behind the homepage: a canvas of stars (starfield-engine.ts)
+// and, now and then, a shooting star.
+import CanvasField from "./canvas-field.astro";
 
 const shootingStars = [
   {
@@ -84,18 +28,7 @@ const shootingStars = [
 ---
 
 <div class="living-starfield" aria-hidden="true">
-  {
-    stars.map((star) => (
-      <i
-        class:list={{
-          twinkle: star.twinkles,
-          wide: star.desktopOnly,
-          accent: star.accent,
-        }}
-        style={starStyle(star)}
-      />
-    ))
-  }
+  <CanvasField kind="stars" class="living-starfield__stars" />
 
   {
     shootingStars.map((star) => (
@@ -124,58 +57,14 @@ const shootingStars = [
     --living-shooting-tail-color: 147 197 253;
   }
 
-  .living-starfield > i {
-    --base: var(--l);
-    --peak: var(--lp);
-    --color: 15 23 42;
-
+  /* As tall as the screen gets, so the stars hold still while a phone's
+     address bar slides in and out. */
+  .living-starfield__stars {
     position: absolute;
-    top: calc(var(--y) * 1%);
-    left: calc(var(--x) * 1%);
-    width: calc(var(--s) * 1px);
-    height: calc(var(--s) * 1px);
-    border-radius: 999px;
-    background: rgb(var(--color));
-    box-shadow: 0 0 5px rgb(var(--color) / 22%);
-    opacity: var(--base);
-  }
-
-  .living-starfield > .twinkle {
-    animation: living-starfield-twinkle var(--t) ease-in-out var(--w) infinite;
-  }
-
-  .living-starfield > .accent {
-    --color: 37 99 235;
-  }
-
-  html.dark .living-starfield > i {
-    --base: var(--d);
-    --peak: var(--dp);
-    --color: 255 255 255;
-
-    box-shadow: 0 0 6px rgb(var(--color) / 30%);
-  }
-
-  html.dark .living-starfield > .accent {
-    --color: 96 165 250;
-  }
-
-  @keyframes living-starfield-twinkle {
-    0%,
-    28%,
-    100% {
-      opacity: var(--base);
-    }
-
-    64% {
-      opacity: var(--peak);
-    }
-  }
-
-  @media (max-width: 767px) {
-    .living-starfield > .wide {
-      display: none;
-    }
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100lvh;
   }
 
   .living-starfield__shooting-star {
@@ -266,10 +155,6 @@ const shootingStars = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .living-starfield > .twinkle {
-      animation: none;
-    }
-
     .living-starfield__shooting-star {
       display: none;
     }
