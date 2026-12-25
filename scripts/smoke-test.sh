@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Checks a running site container. Usage: scripts/smoke-test.sh http://localhost:8080
+# Checks a running copy of the site: the container, or the live site.
+# Usage: scripts/smoke-test.sh http://localhost:8080
 set -euo pipefail
 
 base_url="${1:?usage: smoke-test.sh <base-url>}"
+vercel_config="$(dirname "$0")/../vercel.json"
 failures=0
 
 for _ in $(seq 1 30); do
@@ -30,6 +32,7 @@ expect() {
 }
 
 expect / 200 "AdminGod"
+expect / 200 'http-equiv="Content-Security-Policy"'
 expect /contact 200 "<form"
 expect /contact/ 200 "<form"
 expect /sitemap.xml 200 "<urlset"
@@ -49,12 +52,18 @@ else
   echo "ok   $asset is cached immutably"
 fi
 
-if ! curl -sI "$base_url/" | grep -qi "x-content-type-options: nosniff"; then
-  echo "FAIL security headers are missing"
-  failures=$((failures + 1))
-else
-  echo "ok   security headers present"
-fi
+# Every header in vercel.json has to arrive exactly as it is written there.
+for path in / /contact /does-not-exist; do
+  received="$(curl -sI "$base_url$path" | tr -d '\r')"
+  while IFS= read -r header; do
+    if grep -qixF "$header" <<<"$received"; then
+      echo "ok   $path sends ${header%%:*}"
+    else
+      echo "FAIL $path does not send \"$header\""
+      failures=$((failures + 1))
+    fi
+  done < <(jq -r '.headers[].headers[] | "\(.key): \(.value)"' "$vercel_config")
+done
 
 if ((failures > 0)); then
   echo "$failures smoke check(s) failed"

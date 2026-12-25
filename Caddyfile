@@ -4,22 +4,31 @@
 	persist_config off
 }
 
+# The same headers as in vercel.json, which is what the live site uses. The
+# smoke test fails if the two differ.
+(security_headers) {
+	header {
+		-Server
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self' mailto:; frame-ancestors 'none'"
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+	}
+}
+
 :{$PORT:8080} {
 	root * /srv
 	encode zstd gzip
 
-	header {
-		-Server
-		Referrer-Policy strict-origin-when-cross-origin
-		X-Content-Type-Options nosniff
-		X-Frame-Options DENY
-	}
+	import security_headers
 	header /_astro/* Cache-Control "public, max-age=31536000, immutable"
 
 	try_files {path} {path}/index.html
 	file_server
 
 	handle_errors 404 {
+		import security_headers
 		rewrite * /404.html
 		file_server
 	}

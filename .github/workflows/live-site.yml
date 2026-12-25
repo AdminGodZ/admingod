@@ -1,0 +1,29 @@
+name: Live site
+
+# Runs once Vercel has published a new version, because the checks before a
+# merge only see a local copy of the site.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    name: Smoke test admingod.ch
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Smoke test
+        # The new version can take a moment to reach the domain.
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            scripts/smoke-test.sh https://admingod.ch && exit 0
+            echo "Attempt $attempt failed"
+            sleep 30
+          done
+          exit 1

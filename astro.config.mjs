@@ -1,6 +1,7 @@
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import scriptPolicy from "./src/integrations/script-policy";
 
 export default defineConfig({
   site: "https://admingod.ch",
@@ -13,7 +14,7 @@ export default defineConfig({
   devToolbar: {
     enabled: false,
   },
-  integrations: [react()],
+  integrations: [react(), scriptPolicy()],
   vite: {
     plugins: [tailwindcss()],
   },
