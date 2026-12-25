@@ -4,6 +4,7 @@ import CanvasField from "@/components/portfolio/canvas-field.astro";
 import Layout from "@/layouts/layout.astro";
 
 const contactEmail = "contact@admingod.simplelogin.com";
+const [mailbox, mailDomain] = contactEmail.split("@");
 ---
 
 <Layout
@@ -51,7 +52,8 @@ const contactEmail = "contact@admingod.simplelogin.com";
               <span class="email-icon">
                 <Mail size={17} strokeWidth={2} aria-hidden="true" />
               </span>
-              {contactEmail}
+              {/* On small phones the address breaks after the @. */}
+              <span>{mailbox}@<wbr />{mailDomain}</span>
             </a>
           </div>
         </section>
@@ -222,7 +224,7 @@ const contactEmail = "contact@admingod.simplelogin.com";
 
     const emailSubject = `Portfolio contact: ${subject}`;
     const emailBody = [
-      "Hi Tim,",
+      "Hi,",
       "",
       message,
       "",
@@ -406,6 +408,7 @@ const contactEmail = "contact@admingod.simplelogin.com";
 
   .email-icon {
     display: grid;
+    flex-shrink: 0;
     width: 38px;
     height: 38px;
     place-items: center;
