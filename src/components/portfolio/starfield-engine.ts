@@ -33,7 +33,7 @@ const createSeededRandom = (seed: number) => {
 };
 
 const createStars = () => {
-  const random = createSeededRandom(24051998);
+  const random = createSeededRandom(7919);
 
   return Array.from({ length: count }, (_, index) => {
     // Spreads the twinkling stars and the wide-only ones evenly.
