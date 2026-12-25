@@ -37,6 +37,7 @@ expect /contact 200 "<form"
 expect /contact/ 200 "<form"
 expect /sitemap.xml 200 "<urlset"
 expect /robots.txt 200 "Sitemap:"
+expect /.well-known/security.txt 200 "Contact:"
 expect /favicon.ico 200
 expect /research 404
 expect /does-not-exist 404 "<html"
