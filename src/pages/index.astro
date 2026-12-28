@@ -24,6 +24,7 @@ import regicideLogoDark from "@/assets/projects/regicide-dark.svg";
 import pokerLogo from "@/assets/projects/texas-holdem-poker.svg";
 import theGameLogo from "@/assets/projects/the-game.png";
 import quietAtlasLogo from "@/assets/projects/the-quiet-atlas.svg";
+import BlackHole from "@/components/portfolio/black-hole.astro";
 import CareerRoadmap from "@/components/portfolio/career-roadmap.astro";
 import HeroLogo from "@/components/portfolio/hero-logo.astro";
 import HeroLogoPreload from "@/components/portfolio/hero-logo-preload.astro";
@@ -32,7 +33,6 @@ import LivingStarfield from "@/components/portfolio/living-starfield.astro";
 import ProjectShowcase from "@/components/portfolio/project-showcase.astro";
 import ScrollReveal from "@/components/portfolio/scroll-reveal.astro";
 import ScrollSidebar from "@/components/portfolio/scroll-sidebar.astro";
-import StackOrbit from "@/components/portfolio/stack-orbit.astro";
 import VoidCreature from "@/components/portfolio/void-creature.astro";
 import Layout from "@/layouts/layout.astro";
 
@@ -234,67 +234,17 @@ const stack = [
 
       <section
         id="stack"
-        class="relative z-[1] bg-transparent px-5 py-24 sm:px-8 lg:px-12"
+        class="relative z-[1] py-24"
       >
-        <div class="mx-auto max-w-7xl">
-          <div
-            data-scroll-reveal="heading"
-            class="mb-8 flex items-center gap-5"
-          >
+        <div class="mx-auto max-w-[calc(80rem+6rem)] px-5 sm:px-8 lg:px-12">
+          <div data-scroll-reveal="heading" class="flex items-center gap-5">
             <h2 class="shrink-0 text-lg font-semibold text-black/76 dark:text-white/76">
               Tools I work with
             </h2>
             <div class="h-px flex-1 bg-black/10 dark:bg-white/12" />
           </div>
-
-          {/* Each tool icon is drawn in three places. Its path is written
-              into the page once here and referenced from the rest. */}
-          <svg width="0" height="0" class="absolute" aria-hidden="true">
-            {stack.map((item) => (
-              <symbol id={`tool-${item.icon.slug}`} viewBox="0 0 24 24">
-                <path d={item.icon.path} />
-              </symbol>
-            ))}
-          </svg>
-
-          <div data-scroll-reveal="heading" class="hidden md:block">
-            <StackOrbit items={stack} />
-          </div>
-
-          <ul class="grid grid-cols-2 gap-4 md:hidden">
-            {stack.map((item, index) => (
-              <li
-                data-scroll-reveal="card"
-                style={`--scroll-reveal-delay: ${(index % 4) * 70}ms`}
-                class="group relative flex min-h-[170px] flex-col justify-between overflow-hidden rounded-lg border border-black/8 bg-white p-5 shadow-[0_18px_38px_rgba(0,0,0,0.06)] ring-1 ring-white/80 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-black/16 hover:shadow-[0_24px_46px_rgba(0,0,0,0.1)] dark:border-white/10 dark:bg-[#0a0a0a] dark:shadow-[0_18px_38px_rgba(0,0,0,0.6)] dark:ring-white/8 dark:hover:border-white/20 dark:hover:shadow-[0_24px_46px_rgba(0,0,0,0.72)]"
-              >
-                <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0)_36%,rgba(0,0,0,0.035)_100%)] dark:bg-[linear-gradient(145deg,rgba(255,255,255,0.025)_0%,rgba(255,255,255,0)_55%)]" />
-                <svg
-                  viewBox="0 0 24 24"
-                  class="pointer-events-none absolute -top-7 -right-7 h-32 w-32 fill-current text-black/[0.035] transition-transform duration-500 group-hover:scale-110 dark:text-white/[0.035]"
-                  aria-hidden="true"
-                >
-                  <use href={`#tool-${item.icon.slug}`} />
-                </svg>
-
-                <div class="relative flex h-14 w-14 items-center justify-center rounded-md border border-black/8 bg-black/[0.025] dark:border-white/10 dark:bg-white/6">
-                  <svg
-                    viewBox="0 0 24 24"
-                    class="h-8 w-8 fill-current text-black/78 dark:text-white/82"
-                    aria-hidden="true"
-                  >
-                    <use href={`#tool-${item.icon.slug}`} />
-                  </svg>
-                </div>
-
-                <div class="relative mt-8">
-                  <h3 class="text-lg font-bold text-black dark:text-white">{item.name}</h3>
-                  <p class="mt-1 text-sm text-black/60 dark:text-white/58">{item.type}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
         </div>
+        <BlackHole tools={stack} />
       </section>
       <footer class="relative z-[1] border-t border-black/[0.07] px-5 py-14 text-black dark:border-white/[0.07] dark:text-white sm:px-8 lg:px-12">
         <div

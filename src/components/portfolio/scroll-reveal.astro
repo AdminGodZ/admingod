@@ -13,9 +13,9 @@
       if (!pending.delete(item)) return;
 
       const finishReveal = (event: AnimationEvent) => {
-        // Cards and touch screens run their own keyframes, so match the
-        // family of names rather than one of them. Missing one leaves the
-        // element holding its finished animation, and a layer, for good.
+        // Touch screens run their own keyframes, so match the family of
+        // names rather than one of them. Missing one leaves the element
+        // holding its finished animation, and a layer, for good.
         if (
           event.target !== item ||
           !event.animationName.startsWith("scroll-reveal-")

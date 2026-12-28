@@ -1,0 +1,299 @@
+---
+// The tools, on their way around a black hole. The names and icons are part
+// of the page and move above a canvas that draws the hole and its ring of
+// smoke (black-hole-engine.ts). Where it can't be drawn, a plain disc and a
+// soft ring stand in for it.
+//
+// Pointing at a tool holds them all still. Everything stops while it is off
+// screen, and with reduced motion it never starts.
+import { placeTool } from "./black-hole-orbit";
+
+interface Props {
+  tools: {
+    name: string;
+    type: string;
+    icon: { path: string };
+  }[];
+}
+
+const { tools } = Astro.props;
+// As in the styles for a wide screen.
+const orbits = { reach: 3.7, inner: 0.66, flatness: 0.33 };
+---
+
+<div class="black-hole" data-black-hole>
+  <div class="hole-ring" data-hole-ring aria-hidden="true"></div>
+  <div class="hole-disc" data-hole-disc aria-hidden="true"></div>
+  <canvas aria-hidden="true"></canvas>
+  <ul>
+    {
+      tools.map((tool, index) => {
+        const place = placeTool(index, tools.length, 0, orbits);
+        return (
+          <li
+            data-tool
+            style={`transform: ${place.transform}; opacity: ${place.opacity}; z-index: ${place.order}`}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={tool.icon.path} />
+            </svg>
+            <span class="tool-name">{tool.name}</span>
+            <span class="tool-type">{tool.type}</span>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>
+
+<style>
+  .black-hole {
+    --radius: min(4.125rem, 17vw);
+    /* The outer orbit, so that a tool at its end still fits on the page. */
+    --reach: min(13rem, 50vw - 2.25rem);
+    /* On a narrow screen all tools share one orbit, seen from further up, so
+       that they never get in each other's way. */
+    --inner-orbit: 1;
+    --flatness: 0.72;
+    --icon: 1.75rem;
+    --page: #fff;
+    --ink: #000;
+    position: relative;
+    isolation: isolate;
+    height: 27rem;
+    overflow: hidden;
+    color: var(--ink);
+  }
+
+  :global(html.dark) .black-hole {
+    --page: #000;
+    --ink: #fff;
+  }
+
+  canvas {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    visibility: hidden;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  [data-drawn] canvas {
+    visibility: visible;
+  }
+
+  .hole-disc,
+  .hole-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 50%;
+    translate: -50% -50%;
+  }
+
+  .hole-disc {
+    width: calc(var(--radius) * 2);
+    height: calc(var(--radius) * 2);
+    background: #000;
+    box-shadow: 0 0 1.5rem color-mix(in srgb, var(--ink) 40%, transparent);
+  }
+
+  .hole-ring {
+    width: calc(var(--reach) * 2);
+    height: calc(var(--reach) * 2 * var(--flatness));
+    background: radial-gradient(
+      closest-side,
+      transparent 34%,
+      color-mix(in srgb, var(--ink) 40%, transparent) 42%,
+      transparent
+    );
+    transform: rotate(-0.17rad);
+  }
+
+  /* Still there to measure the hole and the outer orbit. */
+  [data-drawn] .hole-disc,
+  [data-drawn] .hole-ring {
+    visibility: hidden;
+  }
+
+  li {
+    position: absolute;
+    top: calc(50% - var(--icon) / 2);
+    left: calc(50% - 4rem);
+    display: grid;
+    width: 8rem;
+    justify-items: center;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    text-align: center;
+    pointer-events: none;
+    transform-origin: 50% calc(var(--icon) / 2);
+    will-change: transform, opacity;
+  }
+
+  li > * {
+    pointer-events: auto;
+  }
+
+  svg {
+    width: var(--icon);
+    height: var(--icon);
+    margin-bottom: 0.4rem;
+    fill: currentColor;
+    overflow: visible;
+  }
+
+  /* An outline in the page's colour keeps the smoke behind it off it. */
+  path {
+    stroke: var(--page);
+    stroke-width: 2.4;
+    paint-order: stroke;
+  }
+
+  .tool-name {
+    font-weight: 600;
+  }
+
+  .tool-type {
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+
+  li:hover .tool-type {
+    opacity: 0.7;
+  }
+
+  span {
+    text-shadow:
+      0 0 3px var(--page),
+      0 0 5px var(--page),
+      0 0 8px var(--page),
+      0 0 8px var(--page);
+  }
+
+  /* In front of the hole. */
+  [data-in-front] {
+    --page: #000;
+    color: #fff;
+  }
+
+  @media (min-width: 48rem) {
+    .black-hole {
+      --radius: clamp(6.4rem, 9.9vw, 9rem);
+      --reach: min(var(--radius) * 3.7, 50vw - 3.5rem);
+      --inner-orbit: 0.66;
+      --flatness: 0.33;
+      --icon: 2.625rem;
+      height: clamp(28.75rem, 44vw, 40rem);
+    }
+
+    li {
+      font-size: 0.9375rem;
+    }
+  }
+</style>
+
+<script>
+  import type { BlackHole } from "./black-hole-engine";
+  import { type Orbits, placeTool } from "./black-hole-orbit";
+  import { comesNear, createLoop, watchTheme } from "./void-loop";
+
+  const stage = document.querySelector<HTMLElement>("[data-black-hole]");
+  const canvas = stage?.querySelector("canvas");
+  const disc = stage?.querySelector<HTMLElement>("[data-hole-disc]");
+  const ring = stage?.querySelector<HTMLElement>("[data-hole-ring]");
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  const start = (
+    stage: HTMLElement,
+    canvas: HTMLCanvasElement,
+    disc: HTMLElement,
+    ring: HTMLElement,
+    hole: BlackHole | null,
+  ) => {
+    const tools = Array.from(
+      stage.querySelectorAll<HTMLElement>("[data-tool]"),
+    );
+    let orbits: Orbits = { reach: 1, inner: 1, flatness: 1 };
+    let seconds = 0;
+    // From 0 while a tool is pointed at to 1.
+    let pace = 1;
+    let pointedAt = false;
+
+    const placeTools = () => {
+      tools.forEach((tool, index) => {
+        const place = placeTool(index, tools.length, seconds, orbits);
+        tool.style.transform = place.transform;
+        tool.style.opacity = place.opacity;
+        // Stacking anew repaints, so only when it changes.
+        if (tool.style.zIndex !== place.order) tool.style.zIndex = place.order;
+        if ("inFront" in tool.dataset !== place.inFront) {
+          tool.toggleAttribute("data-in-front", place.inFront);
+        }
+      });
+    };
+
+    const measure = () => {
+      const outer = stage.getBoundingClientRect();
+      const inner = disc.getBoundingClientRect();
+      const radius = inner.width / 2;
+
+      const styles = getComputedStyle(stage);
+      orbits = {
+        reach: ring.offsetWidth / 2 / radius,
+        inner: Number(styles.getPropertyValue("--inner-orbit")),
+        flatness: Number(styles.getPropertyValue("--flatness")),
+      };
+      hole?.configure({
+        width: outer.width,
+        height: outer.height,
+        x: inner.left - outer.left + radius,
+        y: inner.top - outer.top + radius,
+        radius,
+        flatness: orbits.flatness,
+        scale: loop.scale(),
+      });
+      placeTools();
+    };
+
+    const resizing = new ResizeObserver(measure);
+    const loop = createLoop(canvas, {
+      advance: (elapsed) => {
+        pace += ((pointedAt ? 0 : 1) - pace) * (1 - Math.exp(-4 * elapsed));
+        seconds += elapsed * pace;
+        placeTools();
+        hole?.advance(elapsed);
+      },
+      resize: measure,
+      giveUp: () => {
+        resizing.disconnect();
+        delete stage.dataset.drawn;
+      },
+    });
+
+    for (const tool of tools) {
+      tool.addEventListener("pointerenter", () => {
+        pointedAt = true;
+      });
+      tool.addEventListener("pointerleave", () => {
+        pointedAt = false;
+      });
+    }
+
+    if (hole) watchTheme(hole.setDark, loop.signal);
+    measure();
+    if (hole) stage.dataset.drawn = "";
+    resizing.observe(stage);
+    loop.start(!reducedMotion);
+  };
+
+  if (stage && canvas && disc && ring) {
+    await comesNear(stage);
+    const { createBlackHole } = await import("./black-hole-engine");
+    start(stage, canvas, disc, ring, await createBlackHole(canvas));
+  }
+</script>
