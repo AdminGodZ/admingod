@@ -1,6 +1,7 @@
 ---
 // The night sky behind the homepage: a canvas of stars (starfield-engine.ts)
-// and, now and then, a shooting star.
+// and, now and then, a shooting star. Only the dark theme has one; the light
+// theme is an empty white void.
 import CanvasField from "./canvas-field.astro";
 
 const shootingStars = [
@@ -42,9 +43,7 @@ const shootingStars = [
 
 <style is:global>
   .living-starfield {
-    --living-shooting-core-color: 15 23 42;
-    --living-shooting-tail-color: 37 99 235;
-
+    display: none;
     position: fixed;
     z-index: 0;
     inset: 0;
@@ -53,8 +52,7 @@ const shootingStars = [
   }
 
   html.dark .living-starfield {
-    --living-shooting-core-color: 255 255 255;
-    --living-shooting-tail-color: 147 197 253;
+    display: block;
   }
 
   /* As tall as the screen gets, so the stars hold still while a phone's
@@ -87,14 +85,14 @@ const shootingStars = [
     background: linear-gradient(
       90deg,
       transparent 0%,
-      rgb(var(--living-shooting-tail-color) / 3%) 22%,
-      rgb(var(--living-shooting-tail-color) / 20%) 68%,
-      rgb(var(--living-shooting-core-color) / 92%) 100%
+      rgb(255 255 255 / 3%) 22%,
+      rgb(255 255 255 / 20%) 68%,
+      rgb(255 255 255 / 92%) 100%
     );
     clip-path: polygon(0 50%, 100% 0, 100% 100%);
     content: "";
     filter: drop-shadow(
-      0 0 3px rgb(var(--living-shooting-tail-color) / 38%)
+      0 0 3px rgb(255 255 255 / 38%)
     );
   }
 
@@ -105,11 +103,11 @@ const shootingStars = [
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background: rgb(var(--living-shooting-core-color));
+    background: #fff;
     box-shadow:
-      0 0 3px rgb(var(--living-shooting-core-color) / 95%),
-      0 0 8px rgb(var(--living-shooting-tail-color) / 72%),
-      0 0 15px rgb(var(--living-shooting-tail-color) / 34%);
+      0 0 3px rgb(255 255 255 / 95%),
+      0 0 8px rgb(255 255 255 / 72%),
+      0 0 15px rgb(255 255 255 / 34%);
     content: "";
     transform: translateY(-50%);
   }

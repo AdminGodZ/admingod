@@ -1,4 +1,4 @@
-// The hero's rising particles. This file only knows about a canvas to draw
+// The contact page's rising particles. This file only knows about a canvas to draw
 // on, so the same code runs in a worker (canvas-field-worker.ts) or, where
 // that isn't possible, on the page itself (canvas-field.astro).
 

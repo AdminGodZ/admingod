@@ -24,7 +24,6 @@ import regicideLogoDark from "@/assets/projects/regicide-dark.svg";
 import pokerLogo from "@/assets/projects/texas-holdem-poker.svg";
 import theGameLogo from "@/assets/projects/the-game.png";
 import quietAtlasLogo from "@/assets/projects/the-quiet-atlas.svg";
-import CanvasField from "@/components/portfolio/canvas-field.astro";
 import CareerRoadmap from "@/components/portfolio/career-roadmap.astro";
 import HeroLogo from "@/components/portfolio/hero-logo.astro";
 import HeroLogoPreload from "@/components/portfolio/hero-logo-preload.astro";
@@ -34,6 +33,7 @@ import ProjectLogo from "@/components/portfolio/project-logo.astro";
 import ScrollReveal from "@/components/portfolio/scroll-reveal.astro";
 import ScrollSidebar from "@/components/portfolio/scroll-sidebar.astro";
 import StackOrbit from "@/components/portfolio/stack-orbit.astro";
+import VoidCreature from "@/components/portfolio/void-creature.astro";
 import Layout from "@/layouts/layout.astro";
 
 const projects = [
@@ -166,39 +166,23 @@ const stack = [
       <ScrollSidebar />
 
       <section class="relative z-[1] flex min-h-[100svh] items-center overflow-hidden px-5 py-8 sm:px-8 lg:px-12">
-        <div class="portfolio-void-bg absolute inset-0" />
-        <CanvasField
-          kind="particles"
-          fade={[
-            [0, 0],
-            [0.12, 1],
-            [0.46, 1],
-            [0.62, 0.7],
-            [0.78, 0.34],
-            [0.91, 0.1],
-            [1, 0],
-          ]}
-          class="void-particle-canvas pointer-events-none absolute bottom-0 left-1/2 h-[54vh] w-screen max-w-none -translate-x-1/2"
-        />
-        <div class="void-portal pointer-events-none absolute inset-x-0 bottom-0 h-[48vh]" />
-        <div class="void-portal-fade pointer-events-none absolute inset-x-0 bottom-0 h-[42vh]" />
-
-        <aside class="pointer-events-none absolute inset-y-0 right-[2vw] left-[58%] z-[4] hidden items-center justify-center lg:flex">
+        <aside class="pointer-events-none absolute inset-y-0 right-0 left-[56%] z-[4] hidden items-center justify-center lg:flex">
           <HeroLogo
             placement="wide"
-            class="h-auto w-[min(44vw,880px)] select-none object-contain"
-            lightClass="opacity-95 drop-shadow-[0_38px_54px_rgba(0,0,0,0.22)] dark:hidden"
-            darkClass="hidden opacity-90 drop-shadow-[0_38px_54px_rgba(0,0,0,0.7)] dark:block"
+            class="h-auto w-[min(56vw,104vh,1040px)] max-w-none shrink-0 select-none object-contain"
+            lightClass="dark:hidden"
+            darkClass="hidden dark:block"
           />
         </aside>
+        <VoidCreature />
 
-        <div class="relative z-10 mx-auto grid w-full max-w-7xl -translate-y-6 gap-10 lg:grid-cols-[minmax(0,0.56fr)_minmax(360px,0.44fr)] lg:items-center xl:-translate-y-8">
+        <div class="relative z-10 mx-auto grid w-full max-w-7xl -translate-y-6 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.56fr)_minmax(360px,0.44fr)] lg:items-center xl:-translate-y-8">
           <div class="max-w-[740px] pt-12 sm:pt-16 lg:pt-0">
             <HeroTextReveal
               eyebrow="Hi there, I call myself"
               title="AdminGod"
               description="and I love building software and hosting it myself."
-              titleClassName="max-w-4xl text-[clamp(4rem,10vw,9rem)] font-black leading-[0.84] tracking-normal text-[#0c0c0c] dark:text-white"
+              titleClassName="max-w-4xl text-[clamp(min(4rem,17vw),10vw,9rem)] font-black leading-[0.84] tracking-normal text-[#0c0c0c] dark:text-white"
               descriptionClassName="mt-8 max-w-2xl text-xl leading-8 text-black/68 dark:text-white/68 sm:text-2xl sm:leading-9"
               actionsClassName="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
             >
@@ -234,20 +218,15 @@ const stack = [
             </HeroTextReveal>
           </div>
 
-          <aside class="relative z-[5] flex justify-center pb-20 lg:hidden">
+          <aside class="relative z-[5] -mt-4 flex justify-center lg:hidden">
             <HeroLogo
               placement="narrow"
-              class="h-auto w-full max-w-[560px] select-none object-contain"
-              lightClass="drop-shadow-[0_34px_48px_rgba(0,0,0,0.2)] dark:hidden"
-              darkClass="hidden opacity-90 drop-shadow-[0_34px_48px_rgba(0,0,0,0.7)] dark:block"
+              class="h-auto w-[min(122vw,640px)] max-w-none shrink-0 select-none object-contain"
+              lightClass="dark:hidden"
+              darkClass="hidden dark:block"
             />
           </aside>
         </div>
-
-        <div
-          class="hero-section-dissolve pointer-events-none absolute inset-x-0 bottom-0 z-[6] h-[30vh]"
-          aria-hidden="true"
-        />
       </section>
 
       <section
@@ -384,7 +363,7 @@ const stack = [
           </ul>
         </div>
       </section>
-      <footer class="relative z-[1] border-t border-black/[0.07] bg-[linear-gradient(180deg,rgba(241,245,249,0.72)_0%,rgba(248,250,252,0.4)_100%)] px-5 py-14 text-black dark:border-white/[0.07] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.04)_0%,rgba(255,255,255,0.012)_100%)] dark:text-white sm:px-8 lg:px-12">
+      <footer class="relative z-[1] border-t border-black/[0.07] px-5 py-14 text-black dark:border-white/[0.07] dark:text-white sm:px-8 lg:px-12">
         <div
           class="pointer-events-none absolute inset-x-0 -top-px h-px bg-[linear-gradient(90deg,transparent_0%,rgba(0,0,0,0.18)_50%,transparent_100%)] dark:bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.24)_50%,transparent_100%)]"
           aria-hidden="true"

@@ -13,9 +13,9 @@ export const heroLogoPlacements = {
   wide: {
     shownMedia: "(width >= 64rem)",
     hiddenMedia: "(width < 64rem)",
-    width: 900,
-    widths: [640, 750, 828, 900, 1080, 1254],
-    sizes: "min(44vw, 880px)",
+    width: 1040,
+    widths: [640, 750, 828, 940, 1080, 1254],
+    sizes: "min(56vw, 104vh, 1040px)",
   },
   // Below the text on narrow screens.
   narrow: {
@@ -23,7 +23,7 @@ export const heroLogoPlacements = {
     hiddenMedia: "(width >= 64rem)",
     width: 760,
     widths: [640, 750, 760, 828, 1080, 1254],
-    sizes: "min(100vw - 2.5rem, 560px)",
+    sizes: "min(122vw, 640px)",
   },
 };
 
