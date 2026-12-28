@@ -19,7 +19,7 @@
 
 ### 🛠️ Built projects
 
-<img src="docs/work.webp" alt="Project cards for AdminSearch, AetherZ, Aeralyth, Broadside, Regicide, The Game, Plyhouse, The Quiet Atlas and Texas Hold'em" width="900" />
+<img src="docs/work.webp" alt="The projects, one at a time: the AdminSearch logo with its name and description, and the logos of its neighbours fading out at the sides" width="900" />
 
 <sub>A search engine, a self-hosted cloud, engines for chess, Battleship and checkers, a desktop board game app, and three browser games.</sub>
 
@@ -35,7 +35,7 @@
 
 ### 🪐 Tools I work with
 
-<img src="docs/stack.webp" alt="Tool icons for Next.js, React, TypeScript, Tailwind CSS, Node.js, Rust, Railway and Linux orbiting the AdminGod logo" width="700" />
+<img src="docs/stack.webp" alt="Tool icons for Next.js, React, TypeScript, Tailwind CSS, Node.js, Rust, Railway and Linux orbiting a black hole" width="700" />
 
 <sub>Next.js, React, TypeScript, Tailwind CSS, Node.js, Rust, Railway and Linux.</sub>
 
