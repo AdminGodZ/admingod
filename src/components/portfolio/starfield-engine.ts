@@ -2,12 +2,7 @@
 // with their own CSS animation, and the browser had to restyle all of those
 // on every frame of a scroll. As one canvas they cost the page nothing.
 
-import type {
-  CanvasField,
-  FieldCanvas,
-  FieldConfig,
-  FieldContext,
-} from "./canvas-field";
+import type { CanvasField, FieldCanvas, FieldContext } from "./canvas-field";
 
 const columns = 20;
 const rows = 10;
@@ -16,11 +11,6 @@ const count = columns * rows;
 const wideMinWidth = 768;
 // A twinkle takes many seconds, so ten drawings a second look smooth.
 const frameMs = 100;
-
-const colors = {
-  light: { star: "rgb(15 23 42)", accent: "rgb(37 99 235)" },
-  dark: { star: "rgb(255 255 255)", accent: "rgb(96 165 250)" },
-};
 
 // The sky is the same on every visit.
 const createSeededRandom = (seed: number) => {
@@ -46,8 +36,11 @@ const createStars = () => {
     // In CSS pixels.
     const size = 0.7 + random() * 1.2;
     const offset = random() * duration;
-    const lightBase = 0.18 + random() * 0.2;
-    const darkBase = 0.34 + random() * 0.28;
+    // Unused, but every number drawn here decides where the next stars go.
+    random();
+    const base = 0.34 + random() * 0.28;
+    random();
+    const peak = 0.8 + random() * 0.18;
 
     return {
       x,
@@ -55,11 +48,10 @@ const createStars = () => {
       size,
       duration,
       offset,
-      light: { base: lightBase, peak: 0.58 + random() * 0.22 },
-      dark: { base: darkBase, peak: 0.8 + random() * 0.18 },
+      base,
+      peak,
       twinkles: rank < 64,
       wideOnly: rank >= 120,
-      accent: (index * 31) % 17 < 3,
     };
   });
 };
@@ -77,17 +69,11 @@ export function createStarfield(canvas: FieldCanvas): CanvasField | null {
   if (!ctx) return null;
 
   const stars = createStars();
-  let config: Omit<FieldConfig, "fade"> = {
-    width: 0,
-    height: 0,
-    dpr: 0,
-    dark: false,
-  };
+  let config = { width: 0, height: 0, dpr: 0 };
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const draw = (animated: boolean) => {
-    const { width, dpr, dark } = config;
-    const palette = dark ? colors.dark : colors.light;
+    const { width, dpr } = config;
     const now = performance.now() / 1000;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -95,7 +81,7 @@ export function createStarfield(canvas: FieldCanvas): CanvasField | null {
     for (const star of stars) {
       if (star.wideOnly && width < wideMinWidth) continue;
 
-      const { base, peak } = dark ? star.dark : star.light;
+      const { base, peak } = star;
       const glow =
         animated && star.twinkles
           ? twinkle(((now + star.offset) / star.duration) % 1)
@@ -106,7 +92,7 @@ export function createStarfield(canvas: FieldCanvas): CanvasField | null {
       const y = Math.round(star.y * canvas.height);
 
       ctx.globalAlpha = base + (peak - base) * glow;
-      ctx.fillStyle = star.accent ? palette.accent : palette.star;
+      ctx.fillStyle = "#fff";
       ctx.beginPath();
       ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2);
       ctx.fill();
@@ -119,14 +105,12 @@ export function createStarfield(canvas: FieldCanvas): CanvasField | null {
         next.width !== config.width ||
         next.height !== config.height ||
         next.dpr !== config.dpr;
-      if (!resized && next.dark === config.dark) return;
+      if (!resized) return;
 
       config = next;
-      if (resized) {
-        canvas.width = Math.floor(next.width * next.dpr);
-        canvas.height = Math.floor(next.height * next.dpr);
-      }
-      // Resizing clears the canvas, and a new theme should show at once.
+      canvas.width = Math.floor(next.width * next.dpr);
+      canvas.height = Math.floor(next.height * next.dpr);
+      // Resizing clears the canvas.
       if (timer !== undefined) draw(true);
     },
     start: () => {

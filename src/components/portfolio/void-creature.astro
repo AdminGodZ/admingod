@@ -1,0 +1,242 @@
+---
+// Brings the hero's logo to life (void-creature-engine.ts). This is a canvas
+// that goes in the hero section next to its HeroLogo images and takes their
+// place once it can draw. Until then, and wherever it can't (no WebGL, a slow
+// graphics chip, reduced motion), the still logo stays.
+//
+// It is meant to be found, not to get in the way:
+// - The page only tears open where a mouse rests on the creature, or where
+//   the creature is pressed. Never over the text or the buttons.
+// - It never takes a click, a scroll or the cursor away from the page.
+// - It stops as soon as the hero is off screen or the tab is hidden.
+---
+
+<canvas
+  data-void-creature
+  aria-hidden="true"
+  class="pointer-events-none absolute z-[4]"
+></canvas>
+
+<style>
+  canvas {
+    visibility: hidden;
+  }
+
+  :global([data-creature-alive]) canvas {
+    visibility: visible;
+  }
+
+  /* Still there for screen readers, and to measure where the logo goes. */
+  :global([data-creature-alive] img[data-theme-image]) {
+    opacity: 0;
+  }
+</style>
+
+<script>
+  import type { CreatureLayout, VoidCreature } from "./void-creature-engine";
+
+  // Below this share of the canvas on screen, it stops animating.
+  const minVisibleRatio = 0.1;
+  // The flames are soft, so they don't need every pixel of a sharp screen.
+  const maxScale = 1.5;
+  // Screens faster than 60 Hz skip frames; the flames look no better there.
+  const minFrameMs = 1000 / 75;
+  // If frames take longer than this on average, it is drawn at fewer pixels,
+  // and if that doesn't help either, the still logo comes back.
+  const slowFrameMs = 42;
+  const framesPerCheck = 45;
+  const minQuality = 0.5;
+
+  const logoPixels = 1254;
+
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    "[data-void-creature]",
+  );
+  const section = canvas?.parentElement;
+
+  // The logo is on the page once per placement and theme; one is displayed.
+  const shownLogo = () =>
+    Array.from(
+      section?.querySelectorAll<HTMLImageElement>("img[data-theme-image]") ??
+        [],
+    ).find((image) => image.getClientRects().length > 0);
+
+  const loadLogo = async () => {
+    const image = shownLogo();
+    if (!image) return null;
+    await image.decode();
+
+    const copy = document.createElement("canvas");
+    copy.width = copy.height = logoPixels;
+    copy
+      .getContext("2d")
+      ?.drawImage(image, 0, 0, logoPixels, logoPixels);
+    return copy;
+  };
+
+  const start = (
+    canvas: HTMLCanvasElement,
+    section: HTMLElement,
+    creature: VoidCreature,
+  ) => {
+    const root = document.documentElement;
+    let quality = 1;
+    // Where the canvas is on the page, for pointer positions.
+    let left = 0;
+    let top = 0;
+
+    const place = () => {
+      const logo = shownLogo()?.getBoundingClientRect();
+      if (!logo) return;
+
+      // Some room around the logo for the flames and the tear, but never
+      // past the section, which would cut them off.
+      const outer = section.getBoundingClientRect();
+      const x = Math.max(0, logo.left - outer.left - logo.width * 0.08);
+      const y = Math.max(0, logo.top - outer.top - logo.width * 0.16);
+      const right = Math.min(
+        outer.width,
+        logo.right - outer.left + logo.width * 0.08,
+      );
+      const bottom = Math.min(
+        outer.height,
+        logo.bottom - outer.top + logo.width * 0.04,
+      );
+      const layout: CreatureLayout = {
+        width: right - x,
+        height: bottom - y,
+        x: logo.left - outer.left - x,
+        y: logo.top - outer.top - y,
+        size: logo.width,
+        scale: Math.min(window.devicePixelRatio || 1, maxScale) * quality,
+      };
+
+      left = outer.left + window.scrollX + x;
+      top = outer.top + window.scrollY + y;
+      canvas.style.left = `${x}px`;
+      canvas.style.top = `${y}px`;
+      canvas.style.width = `${layout.width}px`;
+      canvas.style.height = `${layout.height}px`;
+      creature.configure(layout);
+    };
+
+    const readTheme = () =>
+      creature.setDark(root.classList.contains("dark"));
+
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const resizing = new ResizeObserver(place);
+    const theme = new MutationObserver(readTheme);
+
+    let frame = 0;
+    let last = 0;
+    let frames = 0;
+    let spent = 0;
+
+    const giveUp = () => {
+      cancelAnimationFrame(frame);
+      listeners.abort();
+      resizing.disconnect();
+      theme.disconnect();
+      visibility.disconnect();
+      delete section.dataset.creatureAlive;
+    };
+
+    const keepUp = (elapsed: number) => {
+      frames += 1;
+      spent += elapsed;
+      if (frames < framesPerCheck) return true;
+
+      const slow = spent / frames > slowFrameMs;
+      frames = spent = 0;
+      if (!slow) return true;
+
+      quality *= 0.7;
+      if (quality < minQuality) return false;
+      place();
+      return true;
+    };
+
+    const tick = (now: number) => {
+      const elapsed = now - last;
+      if (elapsed >= minFrameMs) {
+        last = now;
+        creature.advance(Math.min(elapsed / 1000, 0.05));
+        // A long gap is the page being busy, not the drawing being slow.
+        if (elapsed < 250 && !keepUp(elapsed)) {
+          giveUp();
+          return;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+
+    let onScreen = false;
+    const run = () => {
+      cancelAnimationFrame(frame);
+      if (!onScreen || document.hidden) return;
+      last = performance.now();
+      frames = spent = 0;
+      frame = requestAnimationFrame(tick);
+    };
+    const visibility = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = (entry?.intersectionRatio ?? 0) > minVisibleRatio;
+        run();
+      },
+      { threshold: [0, minVisibleRatio, minVisibleRatio * 2] },
+    );
+
+    const at = (event: MouseEvent) => ({
+      x: event.pageX - left,
+      y: event.pageY - top,
+    });
+
+    // A finger that moves is scrolling, so touch only counts as a press.
+    section.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.pointerType !== "touch") creature.point(at(event));
+      },
+      { passive: true, signal },
+    );
+    section.addEventListener("pointerleave", () => creature.point(null), {
+      signal,
+    });
+    section.addEventListener(
+      "click",
+      (event) => {
+        if (!(event.target as Element).closest("a, button")) {
+          creature.press(at(event));
+        }
+      },
+      { signal },
+    );
+    document.addEventListener("visibilitychange", run, { signal });
+    canvas.addEventListener("webglcontextlost", giveUp, { signal });
+
+    readTheme();
+    place();
+    section.dataset.creatureAlive = "";
+    theme.observe(root, { attributes: true, attributeFilter: ["class"] });
+    // The narrow layout's logo moves when the text above it wraps, which
+    // changes the section's height; the images change size and placement.
+    resizing.observe(section);
+    for (const image of section.querySelectorAll("img[data-theme-image]")) {
+      resizing.observe(image);
+    }
+    visibility.observe(canvas);
+  };
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  if (canvas && section && !reducedMotion) {
+    const logo = loadLogo().catch(() => null);
+    const { createVoidCreature } = await import("./void-creature-engine");
+    const picture = await logo;
+    const creature = picture && (await createVoidCreature(canvas, picture));
+    if (creature) start(canvas, section, creature);
+  }
+</script>
