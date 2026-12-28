@@ -34,18 +34,7 @@
 
 <script>
   import type { CreatureLayout, VoidCreature } from "./void-creature-engine";
-
-  // Below this share of the canvas on screen, it stops animating.
-  const minVisibleRatio = 0.1;
-  // The flames are soft, so they don't need every pixel of a sharp screen.
-  const maxScale = 1.5;
-  // Screens faster than 60 Hz skip frames; the flames look no better there.
-  const minFrameMs = 1000 / 75;
-  // If frames take longer than this on average, it is drawn at fewer pixels,
-  // and if that doesn't help either, the still logo comes back.
-  const slowFrameMs = 42;
-  const framesPerCheck = 45;
-  const minQuality = 0.5;
+  import { createLoop, watchTheme } from "./void-loop";
 
   const logoPixels = 1254;
 
@@ -79,8 +68,6 @@
     section: HTMLElement,
     creature: VoidCreature,
   ) => {
-    const root = document.documentElement;
-    let quality = 1;
     // Where the canvas is on the page, for pointer positions.
     let left = 0;
     let top = 0;
@@ -108,7 +95,7 @@
         x: logo.left - outer.left - x,
         y: logo.top - outer.top - y,
         size: logo.width,
-        scale: Math.min(window.devicePixelRatio || 1, maxScale) * quality,
+        scale: loop.scale(),
       };
 
       left = outer.left + window.scrollX + x;
@@ -120,72 +107,16 @@
       creature.configure(layout);
     };
 
-    const readTheme = () =>
-      creature.setDark(root.classList.contains("dark"));
-
-    const listeners = new AbortController();
-    const { signal } = listeners;
     const resizing = new ResizeObserver(place);
-    const theme = new MutationObserver(readTheme);
-
-    let frame = 0;
-    let last = 0;
-    let frames = 0;
-    let spent = 0;
-
-    const giveUp = () => {
-      cancelAnimationFrame(frame);
-      listeners.abort();
-      resizing.disconnect();
-      theme.disconnect();
-      visibility.disconnect();
-      delete section.dataset.creatureAlive;
-    };
-
-    const keepUp = (elapsed: number) => {
-      frames += 1;
-      spent += elapsed;
-      if (frames < framesPerCheck) return true;
-
-      const slow = spent / frames > slowFrameMs;
-      frames = spent = 0;
-      if (!slow) return true;
-
-      quality *= 0.7;
-      if (quality < minQuality) return false;
-      place();
-      return true;
-    };
-
-    const tick = (now: number) => {
-      const elapsed = now - last;
-      if (elapsed >= minFrameMs) {
-        last = now;
-        creature.advance(Math.min(elapsed / 1000, 0.05));
-        // A long gap is the page being busy, not the drawing being slow.
-        if (elapsed < 250 && !keepUp(elapsed)) {
-          giveUp();
-          return;
-        }
-      }
-      frame = requestAnimationFrame(tick);
-    };
-
-    let onScreen = false;
-    const run = () => {
-      cancelAnimationFrame(frame);
-      if (!onScreen || document.hidden) return;
-      last = performance.now();
-      frames = spent = 0;
-      frame = requestAnimationFrame(tick);
-    };
-    const visibility = new IntersectionObserver(
-      ([entry]) => {
-        onScreen = (entry?.intersectionRatio ?? 0) > minVisibleRatio;
-        run();
+    const loop = createLoop(canvas, {
+      advance: creature.advance,
+      resize: place,
+      giveUp: () => {
+        resizing.disconnect();
+        delete section.dataset.creatureAlive;
       },
-      { threshold: [0, minVisibleRatio, minVisibleRatio * 2] },
-    );
+    });
+    const { signal } = loop;
 
     const at = (event: MouseEvent) => ({
       x: event.pageX - left,
@@ -212,20 +143,17 @@
       },
       { signal },
     );
-    document.addEventListener("visibilitychange", run, { signal });
-    canvas.addEventListener("webglcontextlost", giveUp, { signal });
 
-    readTheme();
+    watchTheme(creature.setDark, signal);
     place();
     section.dataset.creatureAlive = "";
-    theme.observe(root, { attributes: true, attributeFilter: ["class"] });
     // The narrow layout's logo moves when the text above it wraps, which
     // changes the section's height; the images change size and placement.
     resizing.observe(section);
     for (const image of section.querySelectorAll("img[data-theme-image]")) {
       resizing.observe(image);
     }
-    visibility.observe(canvas);
+    loop.start();
   };
 
   const reducedMotion = window.matchMedia(

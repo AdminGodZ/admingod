@@ -1,57 +1,5 @@
 // The shaders behind void-creature-engine.ts.
-
-export const vertexShader = `
-attribute vec2 corner;
-void main() { gl_Position = vec4(corner, 0.0, 1.0); }`;
-
-// How many cells of noise fit across the noise texture before it repeats.
-const noiseCells = "16.0";
-
-// Smoke-like noise, drawn once into a texture that repeats seamlessly. The
-// flames look it up more than twenty times per pixel, which would be far too
-// much to work out again each time.
-export const noiseShader = `
-precision highp float;
-uniform float side;
-
-float random(vec2 cell, float seed) {
-  vec2 p = fract(cell * vec2(0.12334, 0.45621) + seed);
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y * 95.43);
-}
-
-float cloud(vec2 p, float cells, float seed) {
-  vec2 cell = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(
-    mix(random(mod(cell, cells), seed),
-        random(mod(cell + vec2(1.0, 0.0), cells), seed), f.x),
-    mix(random(mod(cell + vec2(0.0, 1.0), cells), seed),
-        random(mod(cell + vec2(1.0, 1.0), cells), seed), f.x),
-    f.y);
-}
-
-float smoke(vec2 p, float seed) {
-  float cells = ${noiseCells};
-  float sum = 0.0;
-  float weight = 0.5;
-  for (int octave = 0; octave < 4; octave++) {
-    sum += weight * cloud(p * cells, cells, seed + float(octave) * 0.17);
-    cells *= 2.0;
-    weight *= 0.5;
-  }
-  return sum / 0.9375;
-}
-
-void main() {
-  vec2 p = gl_FragCoord.xy / side;
-  gl_FragColor = vec4(smoke(p, 0.31), smoke(p, 0.73), 0.0, 1.0);
-}`;
-
-const smokeLookup = `
-uniform sampler2D noise;
-vec2 smoke(vec2 p) { return texture2D(noise, p / ${noiseCells}).rg; }`;
+import { randomLookup, smokeLookup } from "./void-gl";
 
 // One step of the tear: everything torn so far drifts up like a flame and
 // heals a little, and the pointer's path since the last step is torn anew.
@@ -85,16 +33,11 @@ uniform sampler2D art, tear;
 uniform vec2 canvas, origin, look;
 uniform float size, time, awake, heat, ink;
 ${smokeLookup}
+${randomLookup}
 
 const vec2 face = vec2(0.512, 0.289);
 
 float shape(vec2 uv) { return texture2D(art, clamp(uv, 0.0, 1.0)).a; }
-
-float random(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
 
 void main() {
   vec2 pixel = vec2(gl_FragCoord.x, canvas.y - gl_FragCoord.y);
