@@ -262,13 +262,6 @@ body {
   --scroll-reveal-duration: 660ms;
 }
 
-[data-scroll-reveal="footer"] {
-  --scroll-reveal-distance: 20px;
-  --scroll-reveal-scale: 1;
-  --scroll-reveal-blur: 6px;
-  --scroll-reveal-duration: 700ms;
-}
-
 /* Touch screens reveal without the blur: blurring whole blocks while they
    move is the costly part of this on a phone. */
 @keyframes scroll-reveal-plain-in {
