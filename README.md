@@ -19,9 +19,9 @@
 
 ### 🛠️ Built projects
 
-<img src="docs/work.webp" alt="Project cards for AdminSearch, AetherZ, Aeralyth, Broadside, Regicide and The Game" width="900" />
+<img src="docs/work.webp" alt="Project cards for AdminSearch, AetherZ, Aeralyth, Broadside, Regicide, The Game, Plyhouse, The Quiet Atlas and Texas Hold'em" width="900" />
 
-<sub>A search engine, a self-hosted cloud, engines for chess, Battleship and checkers, and a co-op card game.</sub>
+<sub>A search engine, a self-hosted cloud, engines for chess, Battleship and checkers, a desktop board game app, and three browser games.</sub>
 
 <br /><br />
 
