@@ -29,7 +29,7 @@ import HeroLogo from "@/components/portfolio/hero-logo.astro";
 import HeroLogoPreload from "@/components/portfolio/hero-logo-preload.astro";
 import { HeroTextReveal } from "@/components/portfolio/hero-text-reveal";
 import LivingStarfield from "@/components/portfolio/living-starfield.astro";
-import ProjectLogo from "@/components/portfolio/project-logo.astro";
+import ProjectShowcase from "@/components/portfolio/project-showcase.astro";
 import ScrollReveal from "@/components/portfolio/scroll-reveal.astro";
 import ScrollSidebar from "@/components/portfolio/scroll-sidebar.astro";
 import StackOrbit from "@/components/portfolio/stack-orbit.astro";
@@ -39,97 +39,77 @@ import Layout from "@/layouts/layout.astro";
 const projects = [
   {
     name: "AdminSearch",
-    type: "Search engine",
     description:
       "A self-made search engine experience built around private, practical search, with SearXNG running as the underlying engine.",
-    meta: "Next.js / SearXNG",
     logo: adminSearchLogo,
     logoDark: adminSearchLogoDark,
-    logoScale: 0.82,
+    logoSpace: 0.16,
     href: "https://github.com/AdminGodZ/AdminSearch",
   },
   {
     name: "AetherZ",
-    type: "Chess engine",
     description:
       "A self-programmed chess engine focused on move search, board evaluation, and building the core engine logic from scratch.",
-    meta: "Custom Engine / Chess AI",
     logo: aetherzLogo,
     logoDark: aetherzLogoDark,
-    logoScale: 0.82,
+    logoSpace: 0.04,
     href: "https://github.com/AdminGodZ/AetherZ",
   },
   {
     name: "Aeralyth",
-    type: "Self-hosted cloud",
     description:
       "A self-hosted cloud platform with encrypted vaults, file permissions, and storage backed by a Next.js frontend and Actix Web backend.",
-    meta: "Next.js / Actix Web",
     logo: aeralythLogo,
     logoDark: aeralythLogoDark,
-    logoScale: 0.9,
+    logoSpace: 0.09,
     href: "https://github.com/AdminGodZ/Aeralyth",
   },
   {
     name: "Broadside",
-    type: "Battleship engine",
     description:
       "A Battleship engine that weighs every possible fleet layout on every shot, with exact Bayesian inference, endgame search, and a WebAssembly build that plays in the browser.",
-    meta: "Rust / WebAssembly",
     logo: broadsideLogo,
     logoDark: broadsideLogoDark,
-    logoScale: 0.72,
+    logoSpace: 0.03,
     href: "https://github.com/AdminGodZ/Broadside",
   },
   {
     name: "Regicide",
-    type: "Checkers engine",
     description:
       "An 8x8 English checkers engine written in C++26 with an embedded opening book, built to compete with Cake and KingsRow.",
-    meta: "C++26 / Checkers AI",
     logo: regicideLogo,
     logoDark: regicideLogoDark,
-    logoScale: 0.9,
     href: "https://github.com/AdminGodZ/Regicide",
   },
   {
     name: "The Game",
-    type: "Co-op card game",
     description:
       "A multiplayer web version of the cooperative card game The Game, with party codes, persistent game state, pause and resume, and custom rule extensions.",
-    meta: "Next.js / Convex",
     logo: theGameLogo,
-    logoScale: 0.92,
     href: "https://github.com/AdminGodZ/The-Game",
   },
   {
     name: "Plyhouse",
-    type: "Chess and checkers app",
     description:
       "A desktop app for playing and studying chess and American checkers, with Stockfish and Regicide running locally for analysis and game review.",
-    meta: "Electron / TypeScript",
     logo: plyhouseLogo,
-    logoScale: 0.67,
+    logoScale: 0.81,
     href: "https://github.com/AdminGodZ/Plyhouse",
   },
   {
     name: "The Quiet Atlas",
-    type: "3D puzzle game",
     description:
       "A 3D puzzle game for the browser, set on miniature islands that can be explored in any order. Every island is a puzzle of its own.",
-    meta: "Vue / Three.js",
     logo: quietAtlasLogo,
-    logoScale: 0.67,
+    logoScale: 0.81,
     href: "https://github.com/AdminGodZ/TheQuietAtlas",
   },
   {
     name: "Texas Hold'em",
-    type: "Multiplayer poker",
     description:
       "Texas Hold'em poker in the browser with friends, bots or both, played for free with play money at tables of up to eight.",
-    meta: "React / Convex",
     logo: pokerLogo,
-    logoScale: 0.67,
+    logoScale: 0.81,
     href: "https://github.com/AdminGodZ/texas-holdem-poker",
   },
 ];
@@ -244,55 +224,8 @@ const stack = [
             <div class="h-px flex-1 bg-black/10 dark:bg-white/12" />
           </div>
 
-          <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {projects.map((project, index) => (
-              <a
-                href={project.href}
-                target="_blank"
-                rel="noreferrer"
-                data-scroll-reveal="card"
-                style={`--scroll-reveal-delay: ${(index % 3) * 90}ms`}
-                class="project-card group relative flex min-h-[230px] cursor-pointer overflow-hidden rounded-lg border border-black/8 bg-white p-6 text-left no-underline shadow-[0_18px_38px_rgba(0,0,0,0.08)] ring-1 ring-white/80 dark:border-white/10 dark:bg-[#0a0a0a] dark:shadow-[0_18px_38px_rgba(0,0,0,0.6)] dark:ring-white/8 sm:min-h-[260px]"
-                aria-label={`Open ${project.name} on GitHub`}
-              >
-                <div
-                  class="project-card-stage"
-                  style={`--logo-scale: ${project.logoScale}`}
-                  aria-hidden="true"
-                >
-                  <ProjectLogo
-                    logo={project.logo}
-                    logoDark={project.logoDark}
-                    alt=""
-                    class="project-card-glow"
-                  />
-                  <ProjectLogo
-                    logo={project.logo}
-                    logoDark={project.logoDark}
-                    alt=""
-                    class="project-card-logo"
-                  />
-                </div>
-                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-white/90 dark:bg-white/8" />
-                <div class="relative z-10 mt-auto flex w-full items-end justify-between gap-5">
-                  <div class="min-w-0">
-                    <h3 class="whitespace-nowrap text-3xl font-black tracking-tight text-black dark:text-white">
-                      {project.name}
-                    </h3>
-                    <p class="mt-1 text-sm font-semibold text-black/56 dark:text-white/58">
-                      {project.type}
-                    </p>
-                    <p class="sr-only">
-                      {project.description} {project.meta}
-                    </p>
-                  </div>
-                  <ArrowUpRight
-                    className="project-card-arrow h-5 w-5 shrink-0 text-black dark:text-white"
-                    aria-hidden="true"
-                  />
-                </div>
-              </a>
-            ))}
+          <div data-scroll-reveal="heading">
+            <ProjectShowcase projects={projects} />
           </div>
         </div>
       </section>
