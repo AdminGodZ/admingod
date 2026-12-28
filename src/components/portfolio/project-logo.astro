@@ -11,10 +11,9 @@ interface Props {
   logo: ImageMetadata;
   logoDark?: ImageMetadata;
   alt: string;
-  class?: string;
 }
 
-const { logo, logoDark, alt, class: className } = Astro.props;
+const { logo, logoDark, alt } = Astro.props;
 
 const variants = logoDark
   ? [
@@ -36,7 +35,7 @@ const variants = logoDark
         decoding="async"
         draggable="false"
         data-theme-image={theme ? "" : undefined}
-        class:list={[className, theme]}
+        class={theme}
       />
     ) : (
       <Picture
@@ -44,14 +43,14 @@ const variants = logoDark
         formats={["avif", "webp"]}
         quality={60}
         alt={alt}
-        width={480}
-        widths={[240, 360, 480]}
-        sizes="12rem"
+        width={640}
+        widths={[240, 320, 480, 640]}
+        sizes="(min-width: 48rem) 20rem, 14rem"
         loading="lazy"
         decoding="async"
         draggable="false"
         data-theme-image={theme ? "" : undefined}
-        class:list={[className, theme]}
+        class={theme}
       />
     ),
   )

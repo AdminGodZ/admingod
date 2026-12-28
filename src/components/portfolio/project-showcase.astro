@@ -1,0 +1,559 @@
+---
+// The projects, one at a time: the current one stands in the middle with its
+// name and description below, its neighbours wait at the sides. Arrows, arrow
+// keys, dragging and sideways scrolling all move it, and a click on a
+// neighbour brings it to the middle. It never moves by itself.
+//
+// Every project is a link in the page from the start. Without scripts they
+// are simply listed.
+import type { ImageMetadata } from "astro";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import ProjectLogo from "./project-logo.astro";
+import { distanceFrom, placeProject } from "./project-place";
+
+interface Props {
+  projects: {
+    name: string;
+    description: string;
+    logo: ImageMetadata;
+    logoDark?: ImageMetadata;
+    // For logos that fill their whole square and would look too large.
+    logoScale?: number;
+    // How much of the logo's square is empty at the bottom, so that its
+    // reflection meets it. From 0 to 1.
+    logoSpace?: number;
+    href: string;
+  }[];
+}
+
+const { projects } = Astro.props;
+
+const items = projects.map((project, index) => ({
+  ...project,
+  id: `project-${index + 1}`,
+  current: index === 0,
+  place: placeProject(distanceFrom(index, 0, projects.length)),
+}));
+---
+
+<div class="showcase" data-project-showcase>
+  <button
+    type="button"
+    class="showcase-arrow is-previous"
+    data-step="-1"
+    aria-label="Previous project"
+  >
+    <ArrowLeft strokeWidth={1.6} aria-hidden="true" />
+  </button>
+  <button
+    type="button"
+    class="showcase-arrow is-next"
+    data-step="1"
+    aria-label="Next project"
+  >
+    <ArrowRight strokeWidth={1.6} aria-hidden="true" />
+  </button>
+  <p class="sr-only" aria-live="polite" data-project-status></p>
+
+  <ul>
+    {
+      items.map(({ place, ...project }) => (
+        <li
+          data-project
+          data-current={project.current ? "" : undefined}
+          style={`z-index: ${place.order}`}
+        >
+          <a
+            href={project.href}
+            target="_blank"
+            rel="noreferrer"
+            draggable="false"
+            aria-labelledby={`${project.id}-name`}
+            aria-describedby={`${project.id}-text`}
+          >
+            <div
+              class="showcase-logo"
+              data-project-logo
+              style={`transform: ${place.transform}; opacity: ${place.opacity}; --logo-scale: ${project.logoScale ?? 1}; --logo-space: ${project.logoSpace ?? 0}`}
+            >
+              <ProjectLogo
+                logo={project.logo}
+                logoDark={project.logoDark}
+                alt=""
+              />
+              <div class="showcase-reflection">
+                <ProjectLogo
+                  logo={project.logo}
+                  logoDark={project.logoDark}
+                  alt=""
+                />
+              </div>
+            </div>
+            <div class="showcase-text">
+              <h3 id={`${project.id}-name`}>{project.name}</h3>
+              <p id={`${project.id}-text`}>{project.description}</p>
+              <span class="showcase-open">Open on GitHub</span>
+            </div>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .showcase {
+    --size: 14rem;
+    --gap: 11.5rem;
+    /* How far down the middle of the logos is. */
+    --middle: 8rem;
+    --ink: #000;
+    --soft: rgb(0 0 0 / 62%);
+    position: relative;
+    color: var(--ink);
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .showcase:active {
+    cursor: grabbing;
+  }
+
+  :global(html.dark) .showcase {
+    --ink: #fff;
+    --soft: rgb(255 255 255 / 68%);
+  }
+
+  ul {
+    display: grid;
+  }
+
+  /* All in the same place, so the tallest text decides the height. Only the
+     logos and the current text can be clicked. */
+  li {
+    position: relative;
+    grid-area: 1 / 1;
+    min-width: 0;
+    pointer-events: none;
+  }
+
+  a {
+    display: block;
+    padding-top: calc(var(--middle) + var(--size) / 2 + 5.25rem);
+    outline: none;
+  }
+
+  .showcase-logo {
+    position: absolute;
+    top: calc(var(--middle) - var(--size) / 2);
+    left: calc(50% - var(--size) / 2);
+    width: var(--size);
+    height: var(--size);
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  [data-moving] .showcase-logo {
+    will-change: transform, opacity;
+  }
+
+  .showcase-logo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    scale: var(--logo-scale);
+  }
+
+  .showcase-reflection {
+    position: absolute;
+    top: calc(
+      100% * var(--logo-scale) * (1 - 2 * var(--logo-space)) + 0.5rem
+    );
+    right: 0;
+    left: 0;
+    height: 100%;
+    opacity: 0.13;
+    pointer-events: none;
+    transform: scaleY(-1);
+    mask-image: linear-gradient(
+      to top,
+      #000 calc(100% * var(--logo-space)),
+      transparent calc(100% * var(--logo-space) + 34%)
+    );
+  }
+
+  .showcase-text {
+    display: grid;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    justify-items: center;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 180ms;
+  }
+
+  [data-current] .showcase-text {
+    cursor: pointer;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 260ms 90ms;
+  }
+
+  h3 {
+    font-size: clamp(min(2.4rem, 11vw), 4.6vw, 4.25rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  p {
+    max-width: 34rem;
+    margin-top: 0.75rem;
+    line-height: 1.5;
+    color: var(--soft);
+    text-wrap: pretty;
+  }
+
+  .showcase-open {
+    margin-top: 0.85rem;
+    padding: 0.35rem 0;
+    border-bottom: 1.5px solid;
+    font-weight: 600;
+  }
+
+  a:focus-visible .showcase-open {
+    outline: 2px solid;
+    outline-offset: 5px;
+  }
+
+  .showcase-arrow {
+    position: absolute;
+    top: calc(var(--middle) + var(--size) / 2 + 1.25rem);
+    z-index: 20;
+    display: grid;
+    width: 3.5rem;
+    height: 3.5rem;
+    place-items: center;
+  }
+
+  .showcase-arrow :global(svg) {
+    width: 1.875rem;
+    height: 1.875rem;
+    transition: scale 200ms;
+  }
+
+  .showcase-arrow:hover :global(svg) {
+    scale: 1.2;
+  }
+
+  .showcase-arrow:focus-visible {
+    outline: 2px solid;
+    outline-offset: -4px;
+  }
+
+  .is-previous {
+    left: -0.8rem;
+  }
+
+  .is-next {
+    right: -0.8rem;
+  }
+
+  @media (min-width: 48rem) {
+    .showcase {
+      --size: 16rem;
+      --gap: 15rem;
+      --middle: 9rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .showcase {
+      --size: min(20rem, 25vw);
+      --gap: min(20.5rem, 23.5vw);
+      --middle: 11rem;
+    }
+
+    a {
+      padding-top: calc(var(--middle) + var(--size) / 2 + 6.5rem);
+    }
+
+    .showcase-arrow {
+      top: calc(var(--middle) - 1.75rem);
+    }
+
+    .is-previous {
+      left: -2.6rem;
+    }
+
+    .is-next {
+      right: -2.6rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .showcase-text,
+    [data-current] .showcase-text {
+      transition: none;
+    }
+  }
+
+  @media (scripting: none) {
+    .showcase {
+      cursor: auto;
+      user-select: auto;
+    }
+
+    .showcase-arrow,
+    .showcase-reflection {
+      display: none;
+    }
+
+    ul {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+      gap: 4rem 2.5rem;
+    }
+
+    li {
+      grid-area: auto;
+      pointer-events: auto;
+    }
+
+    /* biome-ignore-start lint/complexity/noImportantStyles: these are set on the elements for the version that moves */
+    .showcase-logo {
+      position: static;
+      width: 9rem;
+      height: 9rem;
+      margin-inline: auto;
+      opacity: 1 !important;
+      transform: none !important;
+    }
+    /* biome-ignore-end lint/complexity/noImportantStyles: set on the elements */
+
+    a {
+      padding-top: 0;
+    }
+
+    .showcase-text {
+      padding-top: 1rem;
+      opacity: 1;
+    }
+
+    h3 {
+      font-size: 1.75rem;
+    }
+  }
+</style>
+
+<script>
+  import { distanceFrom, placeProject } from "./project-place";
+
+  // How quickly the projects catch up with where they are going.
+  const catchUp = 8.5;
+  // A pointer that moved less than this was a click.
+  const dragStart = 6;
+  // How far a flick carries on after the finger lets go, in milliseconds.
+  const flick = 160;
+  const wheelStep = 450;
+  const wheelRest = 140;
+
+  const showcase = document.querySelector<HTMLElement>(
+    "[data-project-showcase]",
+  );
+  const status = showcase?.querySelector("[data-project-status]");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const items = Array.from(
+    showcase?.querySelectorAll<HTMLElement>("[data-project]") ?? [],
+  ).flatMap((item) => {
+    const link = item.querySelector("a");
+    const logo = item.querySelector<HTMLElement>("[data-project-logo]");
+    return link && logo ? [{ item, link, logo }] : [];
+  });
+  const count = items.length;
+
+  // Both count on past the last project, so the way there is always short.
+  let target = 0;
+  let position = 0;
+  let current = 0;
+  let frame = 0;
+  let last = 0;
+
+  const indexOf = (value: number) =>
+    ((Math.round(value) % count) + count) % count;
+
+  const draw = () => {
+    items.forEach(({ item, logo }, index) => {
+      const place = placeProject(distanceFrom(index, position, count));
+      logo.style.transform = place.transform;
+      logo.style.opacity = place.opacity;
+      logo.style.pointerEvents = Number(place.opacity) > 0 ? "" : "none";
+      item.style.zIndex = place.order;
+    });
+  };
+
+  const markCurrent = () => {
+    const next = indexOf(target);
+    if (next === current) return;
+    delete items[current]?.item.dataset.current;
+    current = next;
+    const item = items[current]?.item;
+    if (item) item.dataset.current = "";
+    if (status) status.textContent = "";
+  };
+
+  const tick = (now: number) => {
+    const elapsed = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    position += (target - position) * (1 - Math.exp(-catchUp * elapsed));
+    if (Math.abs(target - position) < 0.002) position = target;
+    draw();
+
+    if (position === target) {
+      frame = 0;
+      delete showcase?.dataset.moving;
+    } else {
+      frame = requestAnimationFrame(tick);
+    }
+  };
+
+  // `held` is for a pointer that carries the projects along with it.
+  const moveTo = (next: number, held = false) => {
+    target = next;
+    markCurrent();
+    if (held || reducedMotion.matches) {
+      position = target;
+      draw();
+    } else if (!frame && position !== target) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+      if (showcase) showcase.dataset.moving = "";
+    }
+  };
+
+  const step = (by: number) => moveTo(Math.round(target) + by);
+  const bring = (index: number) =>
+    moveTo(Math.round(target + distanceFrom(index, target, count)));
+
+  const listen = (showcase: HTMLElement) => {
+    for (const arrow of showcase.querySelectorAll<HTMLElement>("[data-step]")) {
+      arrow.addEventListener("click", () => {
+        step(Number(arrow.dataset.step));
+        const name = items[current]?.link.querySelector("h3")?.textContent;
+        if (status) status.textContent = `${name}, ${current + 1} of ${count}`;
+      });
+    }
+
+    showcase.addEventListener("keydown", (event) => {
+      const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (!by || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      event.preventDefault();
+      step(by);
+      // Return opens what has the focus, so that goes along.
+      if ((event.target as Element).closest("[data-project]")) {
+        items[current]?.link.focus({ preventScroll: true });
+      }
+    });
+
+    items.forEach(({ link }, index) => {
+      link.addEventListener("focus", () => {
+        if (link.matches(":focus-visible")) bring(index);
+      });
+      link.addEventListener("click", (event) => {
+        const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
+        if (index === current || newTab || event.detail === 0) return;
+        event.preventDefault();
+        bring(index);
+      });
+    });
+
+    let drag: { id: number; x: number; from: number; moving: boolean } | null =
+      null;
+    let trail: { x: number; time: number }[] = [];
+    let dragged = false;
+
+    showcase.addEventListener("pointerdown", (event) => {
+      dragged = false;
+      if (event.button !== 0 || !event.isPrimary) return;
+      if ((event.target as Element).closest("button")) return;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        from: target,
+        moving: false,
+      };
+      trail = [];
+    });
+
+    showcase.addEventListener("pointermove", (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+
+      if (!drag.moving) {
+        if (Math.abs(event.clientX - drag.x) < dragStart) return;
+        // From here on it is a drag, wherever the pointer goes.
+        drag.moving = dragged = true;
+        drag.x = event.clientX;
+        drag.from = position;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        showcase.dataset.moving = "";
+        showcase.setPointerCapture(event.pointerId);
+      }
+
+      trail = [
+        ...trail.filter(({ time }) => event.timeStamp - time < 80),
+        { x: event.clientX, time: event.timeStamp },
+      ];
+      moveTo(drag.from - (event.clientX - drag.x) / dragLength(), true);
+    });
+
+    const dragLength = () => Math.min(290, window.innerWidth * 0.46);
+
+    const letGo = (event: PointerEvent) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const { moving } = drag;
+      drag = null;
+      if (!moving) return;
+
+      delete showcase.dataset.moving;
+      const first = trail[0];
+      const time = first ? event.timeStamp - first.time : 0;
+      const speed = first && time > 0 ? (event.clientX - first.x) / time : 0;
+      moveTo(Math.round(target - (speed * flick) / dragLength()));
+    };
+    showcase.addEventListener("pointerup", letGo);
+    showcase.addEventListener("pointercancel", letGo);
+
+    // Letting go over a link would otherwise open it.
+    showcase.addEventListener(
+      "click",
+      (event) => {
+        if (!dragged) return;
+        dragged = false;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      { capture: true },
+    );
+    showcase.addEventListener("dragstart", (event) => event.preventDefault());
+
+    let rest = 0;
+    showcase.addEventListener(
+      "wheel",
+      (event) => {
+        if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+        event.preventDefault();
+        moveTo(target + event.deltaX / wheelStep);
+        window.clearTimeout(rest);
+        rest = window.setTimeout(() => step(0), wheelRest);
+      },
+      { passive: false },
+    );
+  };
+
+  if (showcase && count > 0) listen(showcase);
+</script>
