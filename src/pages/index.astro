@@ -18,9 +18,12 @@ import aetherzLogo from "@/assets/projects/aetherz.svg";
 import aetherzLogoDark from "@/assets/projects/aetherz-dark.svg";
 import broadsideLogo from "@/assets/projects/broadside.svg";
 import broadsideLogoDark from "@/assets/projects/broadside-dark.svg";
+import plyhouseLogo from "@/assets/projects/plyhouse.svg";
 import regicideLogo from "@/assets/projects/regicide.svg";
 import regicideLogoDark from "@/assets/projects/regicide-dark.svg";
+import pokerLogo from "@/assets/projects/texas-holdem-poker.svg";
 import theGameLogo from "@/assets/projects/the-game.png";
+import quietAtlasLogo from "@/assets/projects/the-quiet-atlas.svg";
 import CanvasField from "@/components/portfolio/canvas-field.astro";
 import CareerRoadmap from "@/components/portfolio/career-roadmap.astro";
 import HeroLogo from "@/components/portfolio/hero-logo.astro";
@@ -98,6 +101,36 @@ const projects = [
     logo: theGameLogo,
     logoScale: 0.92,
     href: "https://github.com/AdminGodZ/The-Game",
+  },
+  {
+    name: "Plyhouse",
+    type: "Chess and checkers app",
+    description:
+      "A desktop app for playing and studying chess and American checkers, with Stockfish and Regicide running locally for analysis and game review.",
+    meta: "Electron / TypeScript",
+    logo: plyhouseLogo,
+    logoScale: 0.67,
+    href: "https://github.com/AdminGodZ/Plyhouse",
+  },
+  {
+    name: "The Quiet Atlas",
+    type: "3D puzzle game",
+    description:
+      "A 3D puzzle game for the browser, set on miniature islands that can be explored in any order. Every island is a puzzle of its own.",
+    meta: "Vue / Three.js",
+    logo: quietAtlasLogo,
+    logoScale: 0.67,
+    href: "https://github.com/AdminGodZ/TheQuietAtlas",
+  },
+  {
+    name: "Texas Hold'em",
+    type: "Multiplayer poker",
+    description:
+      "Texas Hold'em poker in the browser with friends, bots or both, played for free with play money at tables of up to eight.",
+    meta: "React / Convex",
+    logo: pokerLogo,
+    logoScale: 0.67,
+    href: "https://github.com/AdminGodZ/texas-holdem-poker",
   },
 ];
 
@@ -263,8 +296,8 @@ const stack = [
                 </div>
                 <div class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-white/90 dark:bg-white/8" />
                 <div class="relative z-10 mt-auto flex w-full items-end justify-between gap-5">
-                  <div>
-                    <h3 class="text-3xl font-black tracking-tight text-black dark:text-white">
+                  <div class="min-w-0">
+                    <h3 class="whitespace-nowrap text-3xl font-black tracking-tight text-black dark:text-white">
                       {project.name}
                     </h3>
                     <p class="mt-1 text-sm font-semibold text-black/56 dark:text-white/58">
