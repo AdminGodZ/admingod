@@ -297,28 +297,6 @@ body {
 }
 
 @layer utilities {
-  .portfolio-void-bg {
-    background:
-      radial-gradient(
-        circle at 14% 20%,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.08) 22%,
-        transparent 60%
-      ),
-      radial-gradient(
-        circle at 84% 14%,
-        rgba(255, 255, 255, 0.2) 0%,
-        rgba(255, 255, 255, 0.07) 18%,
-        transparent 55%
-      ),
-      linear-gradient(
-        180deg,
-        rgba(249, 250, 248, 0.18) 0%,
-        rgba(249, 250, 248, 0.07) 56%,
-        transparent 100%
-      );
-  }
-
   /* Logos with a dark-theme version show the one that fits the theme. */
   .project-logo-dark,
   .dark .project-logo-light {
@@ -339,28 +317,6 @@ body {
 
   .dark .portfolio-page {
     background: #000;
-  }
-
-  .dark .portfolio-void-bg {
-    background:
-      radial-gradient(
-        circle at 14% 20%,
-        rgb(38 38 38 / 20%) 0%,
-        rgb(23 23 23 / 8%) 24%,
-        transparent 60%
-      ),
-      radial-gradient(
-        circle at 84% 14%,
-        rgb(38 38 38 / 18%) 0%,
-        rgb(23 23 23 / 7%) 20%,
-        transparent 56%
-      ),
-      linear-gradient(
-        180deg,
-        rgb(10 10 10 / 20%) 0%,
-        rgb(0 0 0 / 8%) 56%,
-        transparent 100%
-      );
   }
 }
 

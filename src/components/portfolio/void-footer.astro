@@ -6,6 +6,8 @@
 // The face is a drawing in the page. The burning edge and the stars are a
 // canvas behind it (void-footer-engine.ts); where that can't be drawn, the
 // page fades to black instead. With reduced motion everything holds still.
+import { faceEyes, faceMouth } from "./void-face";
+
 const links = [
   { name: "Projects", href: "#work" },
   { name: "Roadmap", href: "#roadmap" },
@@ -39,20 +41,8 @@ const links = [
       <ellipse cx="715" cy="195" rx="380" ry="380"></ellipse>
       <ellipse cx="456" cy="560" rx="620" ry="420"></ellipse>
     </g>
-    <path
-      class="eye"
-      data-eye
-      d="M20 0Q58 70 122 98L104 74Q146 116 198 138L190 94Q270 164 300 222Q328 278 346 354Q312 328 276 316L262 326Q186 326 130 268Q88 220 64 132Q50 70 20 0Z"
-    ></path>
-    <path
-      class="eye"
-      data-eye
-      d="M888-10Q812 88 732 128L728 88Q642 142 602 212Q584 268 564 362Q612 330 658 318L688 326Q744 306 782 260L804 250Q858 140 888-10Z"
-    ></path>
-    <path
-      class="mouth"
-      d="M76 372Q126 442 182 494Q176 440 184 376Q214 462 262 544Q262 486 276 418Q318 502 382 574Q430 500 460 404Q486 494 532 570Q594 510 642 416Q640 474 656 534Q702 470 748 378Q726 442 730 510Q782 462 832 376Q820 440 788 496L782 472Q746 516 718 590Q718 548 706 518Q664 590 614 676Q616 632 604 598Q540 664 514 766Q498 700 464 676Q430 700 408 770Q374 664 308 596Q294 626 292 680Q248 590 202 534Q196 560 194 610Q172 530 134 474L124 516Q96 446 76 372ZM20 306Q36 382 80 456Q66 372 20 306ZM898 304Q848 384 822 490Q876 412 898 304Z"
-    ></path>
+    {faceEyes.map((eye) => <path class="eye" data-eye d={eye} />)}
+    <path class="mouth" d={faceMouth}></path>
   </svg>
 
   <div class="void-row" data-void-row>
