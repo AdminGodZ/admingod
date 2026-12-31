@@ -21,7 +21,7 @@
 
 <img src="docs/work.webp" alt="The projects, one at a time: the AdminSearch logo with its name and description, and the logos of its neighbours fading out at the sides" width="900" />
 
-<sub>A search engine, a self-hosted cloud, engines for chess, Battleship and checkers, a desktop board game app, and three browser games.</sub>
+<sub>A search engine, a self-hosted cloud, engines for chess, Battleship and checkers, a desktop board game app, and two browser games.</sub>
 
 <br /><br />
 
